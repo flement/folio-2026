@@ -1,11 +1,126 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import Layout from '../layouts/Layout.astro'
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const projects = [
+  {
+    name: 'The Worlds of Louis Vuitton and Yayoi Kusama',
+    description: 'Description of project 1',
+    image: 'https://placehold.co/150',
+    enterprise: 'AKQA',
+    date: [new Date('1/1/2023'), new Date('1/2/2023')],
+  },
+  {
+    name: 'Project 2',
+    description: 'Description of project 2',
+    image: 'https://placehold.co/150',
+    enterprise: '9p',
+    date: [new Date('2023-07-01'), new Date('2024-01-01')],
+  },
+  {
+    name: 'Project 3',
+    description: 'Description of project 3',
+    image: 'https://placehold.co/150',
+    enterprise: 'Freelance',
+    date: [new Date('2024-02-01'), new Date('2024-08-01')],
+  },
+  {
+    name: 'Project 4',
+    description: 'Description of project 4',
+    image: 'https://placehold.co/150',
+    enterprise: 'Gobelins',
+    date: [new Date('2024-09-01'), new Date('2025-03-01')],
+  },
+]
+
+// Calculate date range
+const allDates = projects.flatMap((p) => p.date)
+const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())))
+const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())))
+
+// Get unique enterprises in order of first appearance
+const enterprises = Array.from(new Map(projects.map((p) => [p.enterprise, p.enterprise])).values())
+
+// Generate all months between min and max date
+function getMonthsBetween(start: Date, end: Date) {
+  const months = []
+  const current = new Date(start)
+  current.setDate(1)
+
+  while (current <= end) {
+    months.push(new Date(current))
+    current.setMonth(current.getMonth() + 1)
+  }
+
+  return months
+}
+
+const allMonths = getMonthsBetween(minDate, maxDate)
+
+// Helper function to get month and year label
+function formatMonth(date: Date) {
+  return date.toLocaleString('default', { month: 'short', year: 'numeric' })
+}
+
+// Helper function to calculate grid column for a date
+function getColumnForDate(date: Date) {
+  const monthIndex = allMonths.findIndex(
+    (m) => m.getFullYear() === date.getFullYear() && m.getMonth() === date.getMonth(),
+  )
+  return monthIndex + 2
+}
+
+// Helper function to calculate column span
+function getColumnSpan(startDate: Date, endDate: Date) {
+  const startCol = getColumnForDate(startDate)
+  const endCol = getColumnForDate(endDate)
+  return Math.max(1, endCol - startCol + 1)
+}
 ---
 
 <Layout>
-	<Welcome />
+  <main class="p-8 overflow-x-auto">
+    <div class="flex flex-col gap-0 min-w-fit">
+      <div class="flex gap-0 mb-4 sticky top-0 bg-white z-10">
+        <div class="w-30 shrink-0 font-bold p-2"></div>
+        {
+          allMonths.map((month) => (
+            <div class="w-45 shrink-0 p-2 text-center font-semibold border-b-2 border-gray-200 text-sm">
+              {formatMonth(month)}
+            </div>
+          ))
+        }
+      </div>
+
+      {
+        enterprises.map((enterprise) => {
+          const enterpriseProjects = projects.filter((p) => p.enterprise === enterprise)
+
+          return (
+            <div class="flex gap-0 items-start">
+              <div class="w-30 shrink-0 p-2 font-semibold text-gray-800">{enterprise}</div>
+              <div class="grid gap-2 flex-1">
+                {enterpriseProjects.map((project) => {
+                  const startCol = getColumnForDate(project.date[0])
+                  const span = getColumnSpan(project.date[0], project.date[1])
+
+                  return (
+                    <div
+                      class="rounded-lg p-4 flex flex-col gap-2 min-h-40 bg-cover bg-center"
+                      style={`grid-column: ${startCol} / span ${span}; background-image: url(${project.image});`}
+                    >
+                      <h3 class="m-0 text-sm font-bold">{project.name}</h3>
+                      <p class="m-0 text-xs opacity-90 grow">{project.description}</p>
+                      <div class="text-xs opacity-80 border-t border-white/30 pt-1">
+                        {formatMonth(project.date[0])} - {formatMonth(project.date[1])}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })
+      }
+    </div>
+  </main>
 </Layout>
