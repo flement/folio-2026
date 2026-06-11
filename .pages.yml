@@ -1,9 +1,9 @@
 media: media
 content:
-  - name: pages
-    label: Pages
+  - name: projects
+    label: Projects
     type: collection
-    path: docs
+    path: projects
     fields:
       - name: title
         type: string
