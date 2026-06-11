@@ -9,3 +9,5 @@ content:
         type: string
       - name: body
         type: rich-text
+      - name: video
+        type: file
