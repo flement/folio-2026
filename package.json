@@ -12,8 +12,9 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.0",
-    "astro": "^6.4.2",
-    "tailwindcss": "^4.3.0"
+    "@tailwindcss/vite": "^4.3.1",
+    "astro": "^6.4.7",
+    "decap-cms-app": "^3.14.1",
+    "tailwindcss": "^4.3.1"
   }
 }

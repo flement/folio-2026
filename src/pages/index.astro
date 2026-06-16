@@ -1,45 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro'
+import { getCollection } from 'astro:content'
 
-const projects = [
-  {
-    name: 'The Worlds of Louis Vuitton and Yayoi Kusama',
-    description: 'Description of project 1',
-    image: 'https://placehold.co/150',
-    enterprise: 'AKQA',
-    date: [new Date('1/1/2023'), new Date('1/2/2023')],
-  },
-  {
-    name: 'Project 2',
-    description: 'Description of project 2',
-    image: 'https://placehold.co/150',
-    enterprise: '9p',
-    date: [new Date('2023-07-01'), new Date('2024-01-01')],
-  },
-  {
-    name: 'Project 3',
-    description: 'Description of project 3',
-    image: 'https://placehold.co/150',
-    enterprise: 'Freelance',
-    date: [new Date('2024-02-01'), new Date('2024-08-01')],
-  },
-  {
-    name: 'Project 4',
-    description: 'Description of project 4',
-    image: 'https://placehold.co/150',
-    enterprise: 'Gobelins',
-    date: [new Date('2024-09-01'), new Date('2025-03-01')],
-  },
-]
+const projects = await getCollection('projects')
+console.log(projects)
 
 // Calculate date range
-const allDates = projects.flatMap((p) => p.date)
+const allDates = projects.flatMap((p) => [p.data.startDate, p.data.endDate])
 const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())))
 const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())))
 
 // Get unique enterprises in order of first appearance
-const enterprises = Array.from(new Map(projects.map((p) => [p.enterprise, p.enterprise])).values())
-
+const enterprises = Array.from(new Map(projects.map((p) => [p.data.enterprise, p.data.enterprise])).values())
 // Generate all months between min and max date
 function getMonthsBetween(start: Date, end: Date) {
   const months = []
@@ -78,6 +50,9 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 ---
 
 <Layout>
+  <header>
+    <h1 class="text-lg">flement <span class="text-xs">(Clément Renou)</span></h1>
+  </header>
   <main class="p-8 overflow-x-auto">
     <div class="flex flex-col gap-0 min-w-fit">
       <div class="flex gap-0 mb-4 sticky top-0 bg-white z-10">
@@ -93,25 +68,25 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 
       {
         enterprises.map((enterprise) => {
-          const enterpriseProjects = projects.filter((p) => p.enterprise === enterprise)
+          const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
 
           return (
             <div class="flex gap-0 items-start">
               <div class="w-30 shrink-0 p-2 font-semibold text-gray-800">{enterprise}</div>
               <div class="grid gap-2 flex-1">
                 {enterpriseProjects.map((project) => {
-                  const startCol = getColumnForDate(project.date[0])
-                  const span = getColumnSpan(project.date[0], project.date[1])
+                  const startCol = getColumnForDate(project.data.startDate)
+                  const span = getColumnSpan(project.data.startDate, project.data.endDate)
 
                   return (
                     <div
                       class="rounded-lg p-4 flex flex-col gap-2 min-h-40 bg-cover bg-center"
-                      style={`grid-column: ${startCol} / span ${span}; background-image: url(${project.image});`}
+                      style={`grid-column: ${startCol} / span ${span}; background-image: url(${project.data.image});`}
                     >
-                      <h3 class="m-0 text-sm font-bold">{project.name}</h3>
-                      <p class="m-0 text-xs opacity-90 grow">{project.description}</p>
+                      <h3 class="m-0 text-sm font-bold">{project.data.title}</h3>
+                      <p class="m-0 text-xs opacity-90 grow">{project.data.description}</p>
                       <div class="text-xs opacity-80 border-t border-white/30 pt-1">
-                        {formatMonth(project.date[0])} - {formatMonth(project.date[1])}
+                        {formatMonth(project.data.startDate)} - {formatMonth(project.data.endDate)}
                       </div>
                     </div>
                   )
