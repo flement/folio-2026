@@ -1,6 +1,11 @@
 ---
 import '../styles/global.css'
 import { Font } from 'astro:assets'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../keystatic.config.ts'
+const reader = createReader(process.cwd(), keystaticConfig)
+
+const siteSettings = await reader.singletons.settings.read()
 ---
 
 <!doctype html>
@@ -11,11 +16,11 @@ import { Font } from 'astro:assets'
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
-    <title>Astro Basics</title>
+    <title>{siteSettings?.title}</title>
 
     <Font cssVariable="--font-space-grotesk" />
   </head>
-  <body>
+  <body class="inline-block">
     <slot />
   </body>
 </html>

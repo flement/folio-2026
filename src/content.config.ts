@@ -1,16 +1,16 @@
 import { defineCollection } from 'astro:content'
-import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
+import { glob } from 'astro/loaders'
 
 const projects = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: 'src/content/projects' }),
+  loader: glob({ pattern: '**/*.yaml', base: 'src/content/projects' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    image: z.string(),
+    images: z.array(z.string()),
     enterprise: z.enum(['AKQA', '9p', 'Freelance', 'Gobelins']),
-    startDate: z.date(),
-    endDate: z.date(),
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date(),
   }),
 })
 

@@ -1,9 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro'
 import { getCollection } from 'astro:content'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../keystatic.config.ts'
 
 const projects = await getCollection('projects')
-console.log(projects)
+const reader = createReader(process.cwd(), keystaticConfig)
+const siteSetting = await reader.singletons.settings.read()
 
 // Calculate date range
 const allDates = projects.flatMap((p) => [p.data.startDate, p.data.endDate])
@@ -50,12 +53,26 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 ---
 
 <Layout>
-  <header>
-    <h1 class="text-lg">flement <span class="text-xs">(Clément Renou)</span></h1>
+  <header class="bg-white w-screen z-10 sticky top-0 left-0 inline-block">
+    <h1 class="text-lg">{siteSetting?.name} <span class="text-xs">({siteSetting?.fullName})</span></h1>
+    <div class="flex gap-4">
+      <div>
+        <h2>Infos</h2>
+        <p>Creative developer based in Paris</p>
+      </div>
+      <div>
+        <h2>Contact</h2>
+        <p>
+          <a href="https://instagram.com/renou.clement">instagram</a>
+          <a href="https://www.behance.net/clement-renou">behance</a>
+          <a href="mailto:clement@residenceprincipale.net">email</a>
+        </p>
+      </div>
+    </div>
   </header>
-  <main class="p-8 overflow-x-auto">
-    <div class="flex flex-col gap-0 min-w-fit">
-      <div class="flex gap-0 mb-4 sticky top-0 bg-white z-10">
+  <main>
+    <div class="flex flex-col min-w-fit min-h-fit">
+      <div class="flex mb-4 bg-white sticky top-19">
         <div class="w-30 shrink-0 font-bold p-2"></div>
         {
           allMonths.map((month) => (
@@ -65,14 +82,13 @@ function getColumnSpan(startDate: Date, endDate: Date) {
           ))
         }
       </div>
-
       {
         enterprises.map((enterprise) => {
           const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
 
           return (
-            <div class="flex gap-0 items-start">
-              <div class="w-30 shrink-0 p-2 font-semibold text-gray-800">{enterprise}</div>
+            <div class="flex gap-0">
+              <div class="w-30 shrink-0 p-2 font-semibold text-gray-800 bg-white sticky left-0">{enterprise}</div>
               <div class="grid gap-2 flex-1">
                 {enterpriseProjects.map((project) => {
                   const startCol = getColumnForDate(project.data.startDate)
@@ -80,12 +96,12 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 
                   return (
                     <div
-                      class="rounded-lg p-4 flex flex-col gap-2 min-h-40 bg-cover bg-center"
-                      style={`grid-column: ${startCol} / span ${span}; background-image: url(${project.data.image});`}
+                      class="p-4 flex flex-col gap-2 min-h-40 bg-cover bg-center"
+                      style={`grid-column: ${startCol} / span ${span}; background-image: url(${project.data.images[0]});`}
                     >
                       <h3 class="m-0 text-sm font-bold">{project.data.title}</h3>
-                      <p class="m-0 text-xs opacity-90 grow">{project.data.description}</p>
-                      <div class="text-xs opacity-80 border-t border-white/30 pt-1">
+                      <p class="m-0 text-xs grow">{project.data.description}</p>
+                      <div class="text-xs border-t border-white/30 pt-1">
                         {formatMonth(project.data.startDate)} - {formatMonth(project.data.endDate)}
                       </div>
                     </div>
