@@ -1,5 +1,26 @@
 @import 'tailwindcss';
 
+@utility column-rule-* {
+  column-rule-color: --value(--column-rule-color-*, --color-*, [color]);
+  column-rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  column-rule-width: --spacing(--value(integer));
+  column-rule-width: --value([length]);
+}
+
+@utility row-rule-* {
+  row-rule-color: --value(--row-rule-color-*, --color-*, [color]);
+  row-rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  row-rule-width: --spacing(--value(integer));
+  row-rule-width: --value([length]);
+}
+
+@utility rule-* {
+  rule-color: --value(--rule-color-*, --color-*, [color]);
+  rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  rule-width: --spacing(--value(integer));
+  rule-width: --value([length]);
+}
+
 html,
 body {
   font-family: var(--font-space-grotesk), sans-serif;

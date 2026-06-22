@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string
+  description: string
+  startDate: Date
+  endDate: Date
+  image?: string
+  startCol: number
+  span: number
+}
+
+const { title, description, startDate, endDate, image, startCol, span } = Astro.props
+
+function formatMonth(date: Date) {
+  return date.toLocaleString('default', { month: 'short', year: 'numeric' })
+}
+---
+
+<div
+  class="p-4 flex flex-col gap-2 min-h-40 bg-cover bg-center"
+  style={`grid-column: ${startCol} / span ${span}; <b></b>ackground-image: url(${image});`}
+>
+  <h3 class="m-0 text-sm font-bold">{title}</h3>
+  <p class="m-0 text-xs grow">{description}</p>
+  <div class="text-xs pt-1">
+    {formatMonth(startDate)} - {formatMonth(endDate)}
+  </div>
+</div>

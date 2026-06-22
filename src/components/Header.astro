@@ -1,0 +1,24 @@
+---
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../keystatic.config.ts'
+const reader = createReader(process.cwd(), keystaticConfig)
+const siteSetting = await reader.singletons.settings.read()
+---
+
+<header class="bg-white w-screen z-10 sticky top-0 left-0 inline-block">
+  <h1 class="text-lg">{siteSetting?.name} <span class="text-xs">({siteSetting?.fullName})</span></h1>
+  <div class="flex gap-4">
+    <div>
+      <h2>Infos</h2>
+      <p>Creative developer based in Paris</p>
+    </div>
+    <div>
+      <h2>Contact</h2>
+      <p>
+        <a href="https://instagram.com/renou.clement">instagram</a>
+        <a href="https://www.behance.net/clement-renou">behance</a>
+        <a href="mailto:clement@residenceprincipale.net">email</a>
+      </p>
+    </div>
+  </div>
+</header>
