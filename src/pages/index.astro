@@ -3,9 +3,9 @@ import Layout from '../layouts/Layout.astro'
 import Header from '../components/Header.astro'
 import ProjectCard from '../components/ProjectCard.astro'
 import { getCollection } from 'astro:content'
+import formatMonth from '../utils/formatMonth.ts'
 
 const projects = await getCollection('projects')
-
 
 const allDates = projects.flatMap((p) => [p.data.startDate, p.data.endDate])
 const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())))
@@ -25,10 +25,6 @@ function getMonthsBetween(start: Date, end: Date) {
 }
 
 const allMonths = getMonthsBetween(minDate, maxDate)
-
-function formatMonth(date: Date) {
-  return date.toLocaleString('default', { month: 'short', year: 'numeric' })
-}
 
 function getColumnForDate(date: Date) {
   const monthIndex = allMonths.findIndex(
@@ -61,19 +57,16 @@ function getColumnSpan(startDate: Date, endDate: Date) {
         return (
           <div class="flex gap-0 border-b border-dotted">
             <div class="w-30 shrink-0 p-2 font-semibold text-white bg-black sticky left-0">{enterprise}</div>
-            <div class="grid auto-cols-[7.5rem] flex-1 rule-black rule-dotted rule-[1px] ">
+            <div class="grid flex-1 rule-black rule-dotted rule-[1px]" style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}>
               {enterpriseProjects.map((project) => {
                 const startCol = getColumnForDate(project.data.startDate)
                 const span = getColumnSpan(project.data.startDate, project.data.endDate)
                 return (
                   <ProjectCard
-                    title={project.data.title}
-                    description={project.data.description}
-                    startDate={project.data.startDate}
-                    endDate={project.data.endDate}
-                    image={project.data.images[0]}
+                    data={project.data}
                     startCol={startCol}
                     span={span}
+                    slug={project.id}
                   />
                 )
               })}

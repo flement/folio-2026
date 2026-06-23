@@ -21,6 +21,10 @@
   rule-width: --value([length]);
 }
 
+:root {
+  overscroll-behavior: none;
+}
+
 html,
 body {
   font-family: var(--font-space-grotesk), sans-serif;

@@ -7,7 +7,7 @@ const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
-    images: z.array(z.string()),
+    medias: z.array(z.string()),
     enterprise: z.enum(['AKQA', '9p', 'Freelance', 'Gobelins']),
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),

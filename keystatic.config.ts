@@ -23,7 +23,7 @@ export default config({
       schema: {
         title: fields.slug({ name: { label: 'Title' } }),
         description: fields.text({ label: 'Description' }),
-        images: fields.array(fields.image({ label: 'Image', directory: 'src/assets' })),
+        medias: fields.array(fields.file({ label: 'Medias', directory: 'src/assets' })),
         enterprise: fields.select({
           label: 'Enterprise',
           options: [
