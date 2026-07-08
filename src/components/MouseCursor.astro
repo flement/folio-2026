@@ -1,0 +1,24 @@
+<script>
+  import { subscribe } from '../stores/mouse.ts'
+  function createMouseCursor() {
+    const xEl = document.getElementById('x')
+    const yEl = document.getElementById('y')
+    const coordsEl = document.getElementById('coords')
+    if (!xEl || !yEl || !coordsEl) return
+
+    subscribe((x, y) => {
+      xEl.textContent = x.toString()
+      yEl.textContent = y.toString()
+      coordsEl.style.transform = `translate(${x}px, ${y}px)`
+    })
+  }
+
+  createMouseCursor()
+</script>
+
+<div id="coords" class="fixed inset-0 text-xs pointer-events-none z-10">
+  <div class="border-b border-dotted w-[200vw] h-px -translate-x-1/2 absolute"></div>
+  <div class="border-l border-dotted h-[200vh] w-px -translate-y-1/2 absolute"></div>
+  <p id="x" class="ml-3 mt-2"></p>
+  <p id="y" class="ml-3"></p>
+</div>

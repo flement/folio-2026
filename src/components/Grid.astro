@@ -1,0 +1,123 @@
+<canvas id="grid-canvas" class="fixed inset-0 z-0"></canvas>
+
+<script>
+  import {
+    createProgramInfo,
+    createBufferInfoFromArrays,
+    setUniforms,
+    drawBufferInfo,
+    setBuffersAndAttributes,
+  } from 'twgl.js'
+
+  function createGrid() {
+    const canvas = document.getElementById('grid-canvas') as HTMLCanvasElement | null
+    if (!canvas) return
+    const gl = canvas.getContext('webgl')
+    if (!gl) return
+
+    const vs = `
+      attribute vec2 position;
+      void main() { gl_Position = vec4(position, 0.0, 1.0); }
+    `
+    const fs = `
+      precision highp float;
+      uniform vec2 mouse;
+      uniform float cellSize, subSize;
+      uniform vec4 trail[15];
+      void main() {
+        vec2 st = gl_FragCoord.xy;
+        vec2 cellId = floor(st / cellSize);
+        vec2 cellPos = st - cellId * cellSize;
+        float distX = min(mod(st.x, cellSize), cellSize - mod(st.x, cellSize));
+        float distY = min(mod(st.y, cellSize), cellSize - mod(st.y, cellSize));
+        float mainLine = step(min(distX, distY), 0.5);
+        float subDistX = min(mod(cellPos.x, subSize), subSize - mod(cellPos.x, subSize));
+        float subDistY = min(mod(cellPos.y, subSize), subSize - mod(cellPos.y, subSize));
+        float subLine = step(min(subDistX, subDistY), 0.5) * (1.0 - mainLine);
+        vec2 hoverCell = floor(mouse / cellSize);
+        vec2 hoverSub = floor((mouse - hoverCell * cellSize) / subSize);
+        vec2 fragSub = floor(cellPos / subSize);
+        float hover = (all(greaterThanEqual(mouse, vec2(0.0))) && all(equal(cellId, hoverCell)) && all(equal(fragSub, hoverSub))) ? 1.0 : 0.0;
+        float trailA = 0.0;
+        for (int i = 0; i < 15; i++) {
+          vec2 tp = trail[i].xy;
+          float age = trail[i].z;
+          if (age <= 0.0) continue;
+          vec2 tCell = floor(tp / cellSize);
+          vec2 tSub = floor((tp - tCell * cellSize) / subSize);
+          float match = all(equal(cellId, tCell)) && all(equal(fragSub, tSub)) ? 1.0 : 0.0;
+          trailA = max(trailA, match * age);
+        }
+        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, trailA * 0.5));
+      }
+    `
+
+    const programInfo = createProgramInfo(gl, [vs, fs])
+    if (!programInfo) throw Error('shader compile failed')
+
+    const bufferInfo = createBufferInfoFromArrays(gl, {
+      position: { numComponents: 2, data: [-1, -1, 1, -1, -1, 1, 1, 1] },
+    })
+
+    const mouse = { x: -1, y: -1 }
+    const trailPoints: { x: number; y: number; age: number }[] = []
+    const MAX_TRAIL = 15
+    let dpr = 1
+
+    function resize() {
+      dpr = window.devicePixelRatio || 1
+      canvas.width = Math.ceil(innerWidth * dpr)
+      canvas.height = Math.ceil(innerHeight * dpr)
+      canvas.style.width = innerWidth + 'px'
+      canvas.style.height = innerHeight + 'px'
+      gl.viewport(0, 0, canvas.width, canvas.height)
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX * dpr
+      mouse.y = (innerHeight - e.clientY) * dpr
+    })
+    canvas.addEventListener('mouseleave', () => {
+      mouse.x = -1
+      mouse.y = -1
+    })
+    addEventListener('resize', resize)
+
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    gl.enable(gl.BLEND)
+    resize()
+
+    function render() {
+      for (let i = trailPoints.length - 1; i >= 0; i--) {
+        trailPoints[i].age -= 0.02
+        if (trailPoints[i].age <= 0) trailPoints.splice(i, 1)
+      }
+      if (mouse.x >= 0 && mouse.y >= 0) {
+        const last = trailPoints[trailPoints.length - 1]
+        if (!last || last.x !== mouse.x || last.y !== mouse.y) {
+          trailPoints.push({ x: mouse.x, y: mouse.y, age: 1 })
+          if (trailPoints.length > MAX_TRAIL) trailPoints.splice(0, trailPoints.length - MAX_TRAIL)
+        }
+      }
+
+      const trail = new Float32Array(MAX_TRAIL * 4)
+      for (let i = 0; i < MAX_TRAIL; i++) {
+        const p = trailPoints[i]
+        if (p) {
+          trail[i * 4] = p.x
+          trail[i * 4 + 1] = p.y
+          trail[i * 4 + 2] = p.age
+        }
+      }
+
+      gl.useProgram(programInfo.program)
+      setBuffersAndAttributes(gl, programInfo, bufferInfo)
+      const cs = 120 * dpr
+      setUniforms(programInfo, { mouse: [mouse.x, mouse.y], cellSize: cs, subSize: cs / 5, trail })
+      drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
+      requestAnimationFrame(render)
+    }
+    render()
+  }
+  createGrid()
+</script>

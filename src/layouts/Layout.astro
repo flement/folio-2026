@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css'
+import MouseCursor from '../components/MouseCursor.astro'
+import Grid from '../components/Grid.astro'
 import { Font } from 'astro:assets'
 import { createReader } from '@keystatic/core/reader'
 import keystaticConfig from '../../keystatic.config.ts'
@@ -22,5 +24,7 @@ const siteSettings = await reader.singletons.settings.read()
   </head>
   <body class="inline-block">
     <slot />
+    <MouseCursor />
+    <Grid />
   </body>
 </html>

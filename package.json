@@ -18,6 +18,12 @@
     "@keystatic/core": "^0.5.50",
     "@tailwindcss/vite": "^4.3.1",
     "astro": "^7.0.0",
-    "tailwindcss": "^4.3.1"
+    "tailwindcss": "^4.3.1",
+    "twgl.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.4",
+    "prettier-plugin-astro": "^0.14.1",
+    "prettier-plugin-tailwindcss": "^0.8.0"
   }
 }

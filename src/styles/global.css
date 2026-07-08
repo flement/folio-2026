@@ -21,6 +21,18 @@
   rule-width: --value([length]);
 }
 
+@theme {
+    --animate-outline-scale: outline-scale 1s linear infinite;
+    @keyframes outline-scale {
+        0% {
+        outline-offset: 0;
+        }
+        100% {
+        outline-offset: 10px;
+        }
+    }
+}
+
 :root {
   overscroll-behavior: none;
 }
@@ -28,4 +40,8 @@
 html,
 body {
   font-family: var(--font-space-grotesk), sans-serif;
+}
+
+* {
+  cursor: none;
 }

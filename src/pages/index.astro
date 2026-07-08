@@ -24,7 +24,7 @@ function getMonthsBetween(start: Date, end: Date) {
   return months
 }
 
-const allMonths = getMonthsBetween(minDate, maxDate)
+const allMonths = getMonthsBetween(minDate, maxDate).reverse()
 
 function getColumnForDate(date: Date) {
   const monthIndex = allMonths.findIndex(
@@ -42,9 +42,9 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 
 <Layout>
   <Header />
-  <main>
+  <main class="mt-2">
     <div class="flex flex-col min-w-fit min-h-fit">
-      <div class="flex bg-white sticky top-19 z-10">
+      <div class="flex bg-white sticky top-21 z-10">
         <div class="w-30 shrink-0 font-bold p-2 bg-black"></div>
         {allMonths.map((month) => (
           <div class="w-30 shrink-0 p-2 text-center text-white bg-black border-gray-200 text-sm">
@@ -59,8 +59,8 @@ function getColumnSpan(startDate: Date, endDate: Date) {
             <div class="w-30 shrink-0 p-2 font-semibold text-white bg-black sticky left-0">{enterprise}</div>
             <div class="grid flex-1 rule-black rule-dotted rule-[1px]" style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}>
               {enterpriseProjects.map((project) => {
-                const startCol = getColumnForDate(project.data.startDate)
-                const span = getColumnSpan(project.data.startDate, project.data.endDate)
+                const startCol = getColumnForDate(project.data.endDate)
+                const span = getColumnSpan(project.data.endDate, project.data.startDate)
                 return (
                   <ProjectCard
                     data={project.data}
