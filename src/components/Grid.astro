@@ -8,6 +8,7 @@
     drawBufferInfo,
     setBuffersAndAttributes,
   } from 'twgl.js'
+  import { subscribe } from '../stores/mouse.ts'
 
   function createGrid() {
     const canvas = document.getElementById('grid-canvas') as HTMLCanvasElement | null
@@ -23,7 +24,7 @@
       precision highp float;
       uniform vec2 mouse;
       uniform float cellSize, subSize;
-      uniform vec4 trail[15];
+      uniform vec4 trail[16];
       void main() {
         vec2 st = gl_FragCoord.xy;
         vec2 cellId = floor(st / cellSize);
@@ -39,16 +40,15 @@
         vec2 fragSub = floor(cellPos / subSize);
         float hover = (all(greaterThanEqual(mouse, vec2(0.0))) && all(equal(cellId, hoverCell)) && all(equal(fragSub, hoverSub))) ? 1.0 : 0.0;
         float trailA = 0.0;
-        for (int i = 0; i < 15; i++) {
-          vec2 tp = trail[i].xy;
-          float age = trail[i].z;
-          if (age <= 0.0) continue;
-          vec2 tCell = floor(tp / cellSize);
-          vec2 tSub = floor((tp - tCell * cellSize) / subSize);
+        for (int i = 0; i < 16; i++) {
+          vec4 t = trail[i];
+          if (t.z <= 0.0) continue;
+          vec2 tCell = floor(t.xy / cellSize);
+          vec2 tSub = floor((t.xy - tCell * cellSize) / subSize);
           float match = all(equal(cellId, tCell)) && all(equal(fragSub, tSub)) ? 1.0 : 0.0;
-          trailA = max(trailA, match * age);
+          trailA = max(trailA, match * t.z);
         }
-        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, trailA * 0.5));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, trailA * 0.7));
       }
     `
 
@@ -61,8 +61,19 @@
 
     const mouse = { x: -1, y: -1 }
     const trailPoints: { x: number; y: number; age: number }[] = []
-    const MAX_TRAIL = 15
+    const MAX_TRAIL = 16
+    const TRAIL_LIFE = 700
     let dpr = 1
+
+    subscribe((_x, _y, rawX, rawY) => {
+      if (rawX < 0) {
+        mouse.x = -1
+        mouse.y = -1
+        return
+      }
+      mouse.x = _x * dpr
+      mouse.y = (innerHeight - rawY) * dpr
+    })
 
     function resize() {
       dpr = window.devicePixelRatio || 1
@@ -73,30 +84,43 @@
       gl.viewport(0, 0, canvas.width, canvas.height)
     }
 
-    canvas.addEventListener('mousemove', (e) => {
-      mouse.x = e.clientX * dpr
-      mouse.y = (innerHeight - e.clientY) * dpr
-    })
-    canvas.addEventListener('mouseleave', () => {
-      mouse.x = -1
-      mouse.y = -1
-    })
     addEventListener('resize', resize)
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.enable(gl.BLEND)
     resize()
 
-    function render() {
+    let prevT = 0
+    function render(now: number) {
+      const dt = Math.min(50, now - (prevT || now))
+      prevT = now
       for (let i = trailPoints.length - 1; i >= 0; i--) {
-        trailPoints[i].age -= 0.02
+        trailPoints[i].age -= dt / TRAIL_LIFE
         if (trailPoints[i].age <= 0) trailPoints.splice(i, 1)
       }
       if (mouse.x >= 0 && mouse.y >= 0) {
-        const last = trailPoints[trailPoints.length - 1]
-        if (!last || last.x !== mouse.x || last.y !== mouse.y) {
+        const sub0 = (120 * dpr) / 5
+        const key = (x: number, y: number) => Math.floor(x / sub0) * 100000 + Math.floor(y / sub0)
+        const tail = trailPoints[trailPoints.length - 1]
+        if (!tail) {
           trailPoints.push({ x: mouse.x, y: mouse.y, age: 1 })
-          if (trailPoints.length > MAX_TRAIL) trailPoints.splice(0, trailPoints.length - MAX_TRAIL)
+        } else {
+          const dx = mouse.x - tail.x
+          const dy = mouse.y - tail.y
+          const dist = Math.hypot(dx, dy)
+          const n = Math.min(24, Math.ceil(dist / (6 * dpr)))
+          let pushed = false
+          for (let s = 1; s <= n; s++) {
+            const px = tail.x + (dx * s) / n
+            const py = tail.y + (dy * s) / n
+            const q = trailPoints[trailPoints.length - 1]
+            if (key(px, py) !== key(q.x, q.y)) {
+              trailPoints.push({ x: px, y: py, age: 1 })
+              if (trailPoints.length > MAX_TRAIL) trailPoints.shift()
+              pushed = true
+            }
+          }
+          if (!pushed) tail.age = 1
         }
       }
 
@@ -117,7 +141,7 @@
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
       requestAnimationFrame(render)
     }
-    render()
+    requestAnimationFrame(render)
   }
   createGrid()
 </script>
