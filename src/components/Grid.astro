@@ -25,6 +25,7 @@
       uniform vec2 mouse;
       uniform float cellSize, subSize;
       uniform vec4 trail[16];
+      uniform vec4 ripples[8];
       void main() {
         vec2 st = gl_FragCoord.xy;
         vec2 cellId = floor(st / cellSize);
@@ -48,7 +49,18 @@
           float match = all(equal(cellId, tCell)) && all(equal(fragSub, tSub)) ? 1.0 : 0.0;
           trailA = max(trailA, match * t.z);
         }
-        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, trailA * 0.7));
+        float rippleA = 0.0;
+        for (int i = 0; i < 8; i++) {
+          vec4 r = ripples[i];
+          if (r.z <= 0.0) continue;
+          vec2 g = cellId * (cellSize / subSize) + fragSub;
+          vec2 rc = floor(r.xy / subSize);
+          float p = 1.0 - r.z;
+          float rad = (1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)) * 7.0;
+          float ring = 1.0 - step(0.5, abs(length(g - rc) - rad));
+          rippleA = max(rippleA, ring * r.z);
+        }
+        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, max(trailA * 0.7, rippleA)));
       }
     `
 
@@ -63,6 +75,9 @@
     const trailPoints: { x: number; y: number; age: number }[] = []
     const MAX_TRAIL = 16
     const TRAIL_LIFE = 700
+    const MAX_RIPPLES = 8
+    const RIPPLE_LIFE = 450
+    const ripples: { x: number; y: number; t0: number }[] = []
     let dpr = 1
 
     subscribe((_x, _y, rawX, rawY) => {
@@ -85,6 +100,10 @@
     }
 
     addEventListener('resize', resize)
+    addEventListener('pointerdown', (e) => {
+      ripples.push({ x: e.clientX * dpr, y: (innerHeight - e.clientY) * dpr, t0: performance.now() })
+      if (ripples.length > MAX_RIPPLES) ripples.shift()
+    })
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.enable(gl.BLEND)
@@ -134,10 +153,22 @@
         }
       }
 
+      const ripplesU = new Float32Array(MAX_RIPPLES * 4)
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const age = 1 - (now - ripples[i].t0) / RIPPLE_LIFE
+        if (age <= 0) {
+          ripples.splice(i, 1)
+          continue
+        }
+        ripplesU[i * 4] = ripples[i].x
+        ripplesU[i * 4 + 1] = ripples[i].y
+        ripplesU[i * 4 + 2] = age
+      }
+
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
       const cs = 120 * dpr
-      setUniforms(programInfo, { mouse: [mouse.x, mouse.y], cellSize: cs, subSize: cs / 5, trail })
+      setUniforms(programInfo, { mouse: [mouse.x, mouse.y], cellSize: cs, subSize: cs / 5, trail, ripples: ripplesU })
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
       requestAnimationFrame(render)
     }
