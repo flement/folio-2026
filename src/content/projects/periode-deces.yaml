@@ -1,6 +1,8 @@
 title: Période décès
 description: A parodic arcade game inspired by The Wolf of Wall Street, where you survive oppressive startup tasks.
-medias: ['https://placehold.co/150']
+medias:
+  - 'https://placehold.co/600x400?text=Periode+Deces+1'
+  - 'https://placehold.co/600x400?text=Periode+Deces+2'
 enterprise: Gobelins
 startDate: 2025-01-01
 endDate: 2025-06-01

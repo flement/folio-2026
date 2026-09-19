@@ -1,6 +1,9 @@
 title: 'The Worlds of Louis Vuitton and Yayoi Kusama'
 description: 'Description of project 1'
-medias: ['https://placehold.co/150']
+medias:
+  - 'https://placehold.co/600x400?text=Kusama+1'
+  - 'https://placehold.co/600x400?text=Kusama+2'
+  - 'https://placehold.co/600x400?text=Kusama+3'
 enterprise: 'AKQA'
 startDate: '2023-01-01'
 endDate: '2023-02-01'

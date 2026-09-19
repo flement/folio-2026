@@ -1,6 +1,9 @@
 title: Pixel Sorting
 description: A pixel sorting tool that rearranges pixels by luminosity with mask-controlled double exposure effects.
-medias: ['https://placehold.co/150']
+medias:
+  - 'https://placehold.co/600x400?text=Pixel+Sorting+1'
+  - 'https://placehold.co/600x400?text=Pixel+Sorting+2'
+  - 'https://placehold.co/600x400?text=Pixel+Sorting+3'
 enterprise: Freelance
 startDate: 2023-01-01
 endDate: 2023-06-01

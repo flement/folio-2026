@@ -9,6 +9,7 @@ interface Props {
     startDate: Date
     endDate: Date
     medias: string[]
+    link?: string
   }
   startCol: number
   span: number
@@ -17,34 +18,194 @@ interface Props {
 
 const { data, startCol, span, slug } = Astro.props
 
-const mediaFiles = import.meta.glob<{ default: string }>(
-  '/src/assets/**/*.{jpg,jpeg,png,webp}', {eager :true}
-)
+const baseSlug =
+  slug
+    .replace(/\.yaml$/, '')
+    .split('/')
+    .pop() ?? slug
+
+const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{jpg,jpeg,png,webp,avif,gif}', {
+  eager: true,
+})
+const videos = import.meta.glob<{ default: string }>('/src/assets/**/*.{mp4,webm,mov}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+
+const VIDEO_EXT = ['.mp4', '.webm', '.mov']
 
 function findMedia(path: string) {
-  const entry = Object.entries(mediaFiles).find(([key]) =>
-    key.endsWith(`/${slug}/${path}`),
-  )
-  return entry ? entry[1] : null
+  if (/^(https?:|data:|blob:)/.test(path))
+    return { kind: path.match(/\.(mp4|webm|mov)(\?|$)/) ? 'video' : 'image', src: path } as const
+  const isVideo = VIDEO_EXT.some((ext) => path.toLowerCase().endsWith(ext))
+  const files = isVideo ? videos : images
+  const entry = Object.entries(files).find(([key]) => key.endsWith(`/${baseSlug}/${path}`))
+  if (!entry) return null
+  return { kind: isVideo ? ('video' as const) : ('image' as const), src: entry[1].default } as const
 }
+
+const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).filter((m) => m.file !== null)
 ---
 
 <div
-  class="p-4 flex flex-col gap-2 relative"
+  class="group relative bg-white p-4 min-h-30 max-h-60 overflow-hidden flex flex-col gap-2 self-start hover:shadow-xl aria-expanded:shadow-xl transition-shadow duration-300"
   style={`grid-column: ${startCol} / span ${span};`}
+  data-card
+  role="button"
+  tabindex="0"
+  aria-expanded="false"
 >
-  <h3 class="m-0 text-sm font-bold">{data.title}</h3>
-  <p class="m-0 text-xs grow">{data.description}</p>
+  <div class="flex items-start justify-between gap-2">
+    <h3 class="m-0 text-sm font-bold">{data.title}</h3>
+    <a
+      href={data.link ?? `/projects/${baseSlug}`}
+      class="shrink-0 -m-1 marching-dots px-1 py-1"
+      aria-label={`Voir le projet ${data.title}`}
+      data-link
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 7 7"
+        aria-hidden="true"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        class="size-3"
+      >
+        <path d="M4 0h3v1H4zM6 0h1v3H6zM0 6h1v1H0zM1 5h1v1H1zM2 4h1v1H2zM3 3h1v1H3zM4 2h1v1H4zM5 1h1v1H5z"></path>
+      </svg>
+    </a>
+  </div>
+  <p class="m-0 text-xs">{data.description}</p>
   <div class="text-xs pt-1">
     {formatMonth(data.startDate)} - {formatMonth(data.endDate)}
   </div>
-  <div class="absolute z-[-1] inset-0 flex gap-1">
-   <!-- {data.medias.map((media) => {
-      const file = findMedia(media)
-      if (file) {
-        return <Image src={file.default} alt={data.title} class="h-full w-auto opacity-50" />
-      }
-      return <img src={media} alt={data.title} class="h-full" />
-    })}-->
-  </div>
+  {
+    gallery.length > 0 && (
+      <div
+        class="grid grid-rows-[0fr] -mb-2 transition-all duration-1000 ease-out-expo group-aria-expanded:grid-rows-[1fr] group-aria-expanded:mb-0"
+        data-gallery
+      >
+        <div class="min-h-0 overflow-hidden">
+          <div class="translate-y-3 opacity-0 transition-all delay-150 duration-300 group-aria-expanded:translate-y-0 group-aria-expanded:opacity-100">
+            <div class="relative">
+              <div class="flex snap-x items-center gap-2 overflow-x-auto" data-carousel>
+                {gallery.map(({ media, file }) => (
+                  <div class="shrink-0 snap-center">
+                    {file!.kind === 'video' ? (
+                      <video
+                        src={file!.src as string}
+                        class="h-28 w-auto max-w-full"
+                        muted
+                        loop
+                        autoplay
+                        playsinline
+                        preload="metadata"
+                      />
+                    ) : typeof file!.src === 'string' ? (
+                      <img
+                        src={file!.src}
+                        alt={`${data.title} - ${media}`}
+                        class="h-28 w-auto max-w-full"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <Image
+                        src={file!.src as ImageMetadata}
+                        alt={`${data.title} - ${media}`}
+                        class="h-28 w-auto max-w-full"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="previous media"
+                    class="absolute! left-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                    data-prev
+                  >
+                    <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
+                      <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="next media"
+                    class="absolute! right-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                    data-next
+                  >
+                    <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
+                      <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+                    </svg>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 </div>
+
+<script>
+  document.querySelectorAll('[data-card]').forEach((card) => {
+    if (!(card instanceof HTMLElement) || card.dataset.init) return
+    card.dataset.init = '1'
+    const track = card.querySelector('[data-carousel]')
+    const toggle = (open?: boolean) =>
+      card.setAttribute('aria-expanded', String(open ?? card.getAttribute('aria-expanded') !== 'true'))
+    card.addEventListener('click', (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest('[data-gallery], a')) return
+      toggle()
+      requestAnimationFrame(() => updateArrows())
+    })
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        toggle()
+        requestAnimationFrame(() => updateArrows())
+      } else if (e.key === 'Escape') toggle(false)
+    })
+    if (!track) return
+    const prev = card.querySelector('[data-prev]')
+    const next = card.querySelector('[data-next]')
+    const updateArrows = () => {
+      if (track.scrollWidth <= track.clientWidth + 1) {
+        prev?.classList.add('hidden')
+        next?.classList.add('hidden')
+        return
+      }
+      prev?.classList.toggle('hidden', track.scrollLeft <= 1)
+      next?.classList.toggle('hidden', track.scrollLeft + track.clientWidth >= track.scrollWidth - 1)
+    }
+    let ticking = false
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return
+        ticking = true
+        requestAnimationFrame(() => {
+          updateArrows()
+          ticking = false
+        })
+      },
+      { passive: true },
+    )
+    updateArrows()
+    window.addEventListener('load', updateArrows)
+    window.addEventListener('resize', updateArrows)
+    const step = () => track.clientWidth + 8
+    card?.querySelector('[data-prev]')?.addEventListener('click', (e) => {
+      e.stopPropagation()
+      track.scrollBy({ left: -step(), behavior: 'smooth' })
+    })
+    card?.querySelector('[data-next]')?.addEventListener('click', (e) => {
+      e.stopPropagation()
+      track.scrollBy({ left: step(), behavior: 'smooth' })
+    })
+  })
+</script>

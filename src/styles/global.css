@@ -2,35 +2,52 @@
 
 @utility column-rule-* {
   column-rule-color: --value(--column-rule-color-*, --color-*, [color]);
-  column-rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  column-rule-style: --value('hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset');
   column-rule-width: --spacing(--value(integer));
   column-rule-width: --value([length]);
 }
 
 @utility row-rule-* {
   row-rule-color: --value(--row-rule-color-*, --color-*, [color]);
-  row-rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  row-rule-style: --value('hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset');
   row-rule-width: --spacing(--value(integer));
   row-rule-width: --value([length]);
 }
 
 @utility rule-* {
   rule-color: --value(--rule-color-*, --color-*, [color]);
-  rule-style: --value("hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset");
+  rule-style: --value('hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset');
   rule-width: --spacing(--value(integer));
   rule-width: --value([length]);
 }
 
 @theme {
-    --animate-outline-scale: outline-scale 1s linear infinite;
-    @keyframes outline-scale {
-        0% {
-        outline-offset: 0;
-        }
-        100% {
-        outline-offset: 10px;
-        }
+  --animate-outline-scale: outline-scale 1s linear infinite;
+  @keyframes outline-scale {
+    0% {
+      outline-offset: 0;
     }
+    100% {
+      outline-offset: 10px;
+    }
+  }
+
+  --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-expo: cubic-bezier(0.87, 0, 0.13, 1);
+
+  --ease-in-power1: cubic-bezier(0.12, 0, 0.39, 0);
+  --ease-out-power1: cubic-bezier(0.61, 1, 0.88, 1);
+  --ease-in-out-power1: cubic-bezier(0.37, 0, 0.63, 1);
+  --ease-in-power2: cubic-bezier(0.32, 0, 0.67, 0);
+  --ease-out-power2: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-in-out-power2: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in-power3: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --ease-out-power3: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-in-out-power3: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ease-in-power4: cubic-bezier(0.895, 0.03, 0.685, 0.22);
+  --ease-out-power4: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out-power4: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 :root {
@@ -44,4 +61,46 @@ body {
 
 * {
   cursor: none;
+}
+
+.grid-gui {
+  z-index: 100;
+}
+
+.grid-gui,
+.grid-gui * {
+  cursor: auto;
+}
+
+body.gui-hover #coords {
+  display: none;
+}
+
+@keyframes ants-march {
+  to {
+    background-position:
+      4px 0,
+      100% 4px,
+      -4px 100%,
+      0 -4px;
+  }
+}
+
+/* Square dotted outline marching steadily around the element on hover */
+.marching-dots {
+  position: relative;
+}
+
+.marching-dots:hover::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 4px) 0 0 / 100% 2px,
+    repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px) 100% 0 / 2px 100%,
+    repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 4px) 0 100% / 100% 2px,
+    repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px) 0 0 / 2px 100%;
+  background-repeat: no-repeat;
+  animation: ants-march 1s linear infinite;
 }

@@ -1,4 +1,4 @@
-<canvas id="grid-canvas" class="fixed inset-0 z-0"></canvas>
+<canvas id="grid-canvas" class="pointer-events-none fixed inset-0 z-0"></canvas>
 
 <script>
   import {
@@ -24,10 +24,47 @@
       precision highp float;
       uniform vec2 mouse;
       uniform float cellSize, subSize;
+      uniform vec2 scroll;
+      uniform float viewH;
+      uniform float origin;
+      uniform float originY;
+      uniform float time;
+      uniform float fillMax;
+      uniform float fillOn;
+      uniform float freq1;
+      uniform float freq2;
+      uniform float mixAmt;
+      uniform vec2 flow1;
+      uniform vec2 flow2;
+      uniform vec2 thresh;
+      uniform vec2 opRange;
       uniform vec4 trail[16];
       uniform vec4 ripples[8];
+      vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+      float snoise(vec2 v) {
+        const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+        vec2 i = floor(v + dot(v, C.yy));
+        vec2 x0 = v - i + dot(i, C.xx);
+        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec4 x12 = x0.xyxy + C.xxzz;
+        x12.xy -= i1;
+        i = mod(i, 289.0);
+        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+        vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+        m = m * m;
+        m = m * m;
+        vec3 x = 2.0 * fract(p * C.www) - 1.0;
+        vec3 h = abs(x) - 0.5;
+        vec3 ox = floor(x + 0.5);
+        vec3 a0 = x - ox;
+        m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+        vec3 g;
+        g.x = a0.x * x0.x + h.x * x0.y;
+        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+        return 130.0 * dot(m, g);
+      }
       void main() {
-        vec2 st = gl_FragCoord.xy;
+        vec2 st = vec2(gl_FragCoord.x + scroll.x - origin, (viewH - gl_FragCoord.y) + scroll.y - originY);
         vec2 cellId = floor(st / cellSize);
         vec2 cellPos = st - cellId * cellSize;
         float distX = min(mod(st.x, cellSize), cellSize - mod(st.x, cellSize));
@@ -56,11 +93,18 @@
           vec2 g = cellId * (cellSize / subSize) + fragSub;
           vec2 rc = floor(r.xy / subSize);
           float p = 1.0 - r.z;
-          float rad = (1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)) * 7.0;
+          float rad = (1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)) * 14.0;
           float ring = 1.0 - step(0.5, abs(length(g - rc) - rad));
           rippleA = max(rippleA, ring * r.z);
         }
-        gl_FragColor = vec4(0.0, 0.0, 0.0, mainLine + subLine * 0.5 + max(hover, max(trailA * 0.7, rippleA)));
+        vec2 g = cellId * (cellSize / subSize) + fragSub;
+        float n = snoise(g * freq1 + time * flow1) * mixAmt + snoise(g * freq2 - time * flow2) * (1.0 - mixAmt);
+        float n01 = n * 0.5 + 0.5;
+        float fill = smoothstep(thresh.x, thresh.y, n01);
+        float fillA = fill * mix(opRange.x, opRange.y, n01) * fillMax;
+        float fx = max(hover, max(trailA * 0.7, rippleA));
+        float gridA = (mainLine + subLine * 0.5) * (1.0 - fill * fillOn) * (1.0 - fx);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, fillA + gridA + fx);
       }
     `
 
@@ -78,7 +122,40 @@
     const MAX_RIPPLES = 8
     const RIPPLE_LIFE = 450
     const ripples: { x: number; y: number; t0: number }[] = []
+    const P = {
+      enabled: false,
+      opacity: 0.25,
+      freq1: 0.012,
+      freq2: 0.028,
+      mix: 0.65,
+      flow1: { x: 0.05, y: 0.03 },
+      flow2: { x: 0.04, y: -0.06 },
+      thresh: { x: 0.55, y: 0.85 },
+      opRange: { x: 0.6, y: 1.0 },
+    }
+    if (import.meta.env.DEV) {
+      import('tweakpane')
+        .then(({ Pane }) => {
+          const pane = new Pane()
+          pane.element.parentElement?.classList.add('grid-gui')
+          const f = pane.addFolder({ title: 'grid noise', expanded: false })
+          f.addBinding(P, 'enabled')
+          f.addBinding(P, 'opacity', { min: 0, max: 1 })
+          f.addBinding(P, 'freq1', { min: 0.002, max: 0.08 })
+          f.addBinding(P, 'freq2', { min: 0.005, max: 0.15 })
+          f.addBinding(P, 'mix', { min: 0, max: 1 })
+          f.addBinding(P, 'flow1', { x: { min: -0.3, max: 0.3 }, y: { min: -0.3, max: 0.3 } })
+          f.addBinding(P, 'flow2', { x: { min: -0.3, max: 0.3 }, y: { min: -0.3, max: 0.3 } })
+          f.addBinding(P, 'thresh', { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } })
+          f.addBinding(P, 'opRange', { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } })
+          pane.element.addEventListener('pointerenter', () => document.body.classList.add('gui-hover'))
+          pane.element.addEventListener('pointerleave', () => document.body.classList.remove('gui-hover'))
+        })
+        .catch((e) => console.warn('[grid-gui] disabled:', e))
+    }
     let dpr = 1
+    let originX = 0
+    let originY = 0
 
     subscribe((_x, _y, rawX, rawY) => {
       if (rawX < 0) {
@@ -86,8 +163,8 @@
         mouse.y = -1
         return
       }
-      mouse.x = _x * dpr
-      mouse.y = (innerHeight - rawY) * dpr
+      mouse.x = (_x + scrollX) * dpr - originX * dpr
+      mouse.y = (_y + scrollY) * dpr - originY * dpr
     })
 
     function resize() {
@@ -97,11 +174,21 @@
       canvas.style.width = innerWidth + 'px'
       canvas.style.height = innerHeight + 'px'
       gl.viewport(0, 0, canvas.width, canvas.height)
+      // ponytail: doc-space coords go stale on dpr/origin change — drop ephemeral fx, they rebuild in frames
+      const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
+      originX = (gridRect?.left ?? 0) + scrollX
+      originY = (gridRect?.top ?? 0) + scrollY
+      trailPoints.length = 0
+      ripples.length = 0
     }
 
     addEventListener('resize', resize)
     addEventListener('pointerdown', (e) => {
-      ripples.push({ x: e.clientX * dpr, y: (innerHeight - e.clientY) * dpr, t0: performance.now() })
+      ripples.push({
+        x: (e.clientX + scrollX) * dpr - originX * dpr,
+        y: (e.clientY + scrollY) * dpr - originY * dpr,
+        t0: performance.now(),
+      })
       if (ripples.length > MAX_RIPPLES) ripples.shift()
     })
 
@@ -118,7 +205,7 @@
         if (trailPoints[i].age <= 0) trailPoints.splice(i, 1)
       }
       if (mouse.x >= 0 && mouse.y >= 0) {
-        const sub0 = (120 * dpr) / 5
+        const sub0 = (120 * dpr) / 10
         const key = (x: number, y: number) => Math.floor(x / sub0) * 100000 + Math.floor(y / sub0)
         const tail = trailPoints[trailPoints.length - 1]
         if (!tail) {
@@ -168,7 +255,27 @@
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
       const cs = 120 * dpr
-      setUniforms(programInfo, { mouse: [mouse.x, mouse.y], cellSize: cs, subSize: cs / 5, trail, ripples: ripplesU })
+      setUniforms(programInfo, {
+        mouse: [mouse.x, mouse.y],
+        cellSize: cs,
+        subSize: cs / 10,
+        trail,
+        ripples: ripplesU,
+        scroll: [scrollX * dpr, scrollY * dpr],
+        viewH: innerHeight * dpr,
+        origin: originX * dpr,
+        originY: originY * dpr,
+        time: now / 1000,
+        fillMax: P.enabled ? P.opacity : 0,
+        fillOn: P.enabled ? 1 : 0,
+        freq1: P.freq1,
+        freq2: P.freq2,
+        mixAmt: P.mix,
+        flow1: [P.flow1.x, P.flow1.y],
+        flow2: [P.flow2.x, P.flow2.y],
+        thresh: [P.thresh.x, P.thresh.y],
+        opRange: [P.opRange.x, P.opRange.y],
+      })
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
       requestAnimationFrame(render)
     }

@@ -21,10 +21,15 @@ function onLeave() {
   smooth.y = -1
 }
 
-function tick() {
+let lastT = 0
+
+function tick(now: number) {
+  // ponytail: exp smoothing normalized to 60fps — same feel at 30/120fps
+  const f = 1 - Math.pow(0.65, Math.min(50, now - (lastT || now)) / 16.7)
+  lastT = now
   if (target.x >= 0) {
-    smooth.x += (target.x - smooth.x) * 0.35
-    smooth.y += (target.y - smooth.y) * 0.35
+    smooth.x += (target.x - smooth.x) * f
+    smooth.y += (target.y - smooth.y) * f
   }
   listeners.forEach((fn) => fn(smooth.x, smooth.y, target.x, target.y))
   raf = requestAnimationFrame(tick)

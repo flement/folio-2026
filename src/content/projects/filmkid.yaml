@@ -1,6 +1,9 @@
 title: Filmkid
 description: A marketplace for LUTs and sound design packs with an interactive scribble animation tool for Sam Kolder's community.
-medias: ['https://placehold.co/150']
+medias:
+  - 'https://placehold.co/600x400?text=Filmkid+1'
+  - 'https://placehold.co/600x400?text=Filmkid+2'
+  - 'https://placehold.co/600x400?text=Filmkid+3'
 enterprise: Freelance
 startDate: 2025-01-01
 endDate: 2025-06-01
