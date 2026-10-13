@@ -82,67 +82,60 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   </div>
   {gallery.length > 0 && (
     <div
-      class="grid grid-rows-[0fr] -mb-2 transition-all duration-1000 ease-out-expo group-aria-expanded:grid-rows-[1fr] group-aria-expanded:mb-0"
+      class="grid grid-rows-[0fr] transition-all duration-1000 ease-out-expo group-aria-expanded:grid-rows-[1fr]"
       data-gallery
     >
       <div class="min-h-0 overflow-hidden">
-        <div class="translate-y-3 opacity-0 transition-all delay-150 duration-300 group-aria-expanded:translate-y-0 group-aria-expanded:opacity-100">
-          <div class="relative">
-            <div class="flex snap-x items-center gap-2 overflow-x-auto" data-carousel>
-              {gallery.map(({ media, file }) => (
-                <div class="relative shrink-0 snap-center media-dither">
-                  {file!.kind === 'video' ? (
-                    <video
-                      src={file!.src as string}
-                      class="h-45 w-auto max-w-full"
-                      muted
-                      loop
-                      autoplay
-                      playsinline
-                      preload="metadata"
-                    />
-                  ) : typeof file!.src === 'string' ? (
-                    <img
-                      src={file!.src}
-                      alt={`${data.title} - ${media}`}
-                      class="h-45 w-auto max-w-full"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <Image
-                      src={file!.src as ImageMetadata}
-                      alt={`${data.title} - ${media}`}
-                      class="h-45 w-auto max-w-full"
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-            {gallery.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  aria-label="previous media"
-                  class="absolute! left-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
-                  data-prev
-                >
-                  <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
-                    <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  aria-label="next media"
-                  class="absolute! right-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
-                  data-next
-                >
-                  <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
-                    <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-                  </svg>
-                </button>
-              </>
-            )}
+        <div class="relative">
+          <div class="flex snap-x items-center gap-2 overflow-x-auto" data-carousel>
+            {gallery.map(({ media, file }) => (
+              <div class="relative shrink-0 snap-center media-dither">
+                {file!.kind === 'video' ? (
+                  <video
+                    src={file!.src as string}
+                    class="h-45 w-auto max-w-full"
+                    muted
+                    loop
+                    autoplay
+                    playsinline
+                    preload="metadata"
+                  />
+                ) : typeof file!.src === 'string' ? (
+                  <img src={file!.src} alt={`${data.title} - ${media}`} class="h-45 w-auto max-w-full" loading="lazy" />
+                ) : (
+                  <Image
+                    src={file!.src as ImageMetadata}
+                    alt={`${data.title} - ${media}`}
+                    class="h-45 w-auto max-w-full"
+                  />
+                )}
+              </div>
+            ))}
           </div>
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="previous media"
+                class="absolute! left-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                data-prev
+              >
+                <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
+                  <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="next media"
+                class="absolute! right-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                data-next
+              >
+                <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
+                  <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+                </svg>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>
