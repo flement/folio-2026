@@ -54,6 +54,11 @@
   overscroll-behavior: none;
 }
 
+::selection {
+  background: black;
+  color: white;
+}
+
 html,
 body {
   font-family: var(--font-space-grotesk), sans-serif;
