@@ -46,35 +46,33 @@ function getColumnSpan(startDate: Date, endDate: Date) {
     <div class="flex flex-col min-w-fit min-h-fit">
       <div class="flex bg-white sticky top-21 z-10">
         <div class="w-30 shrink-0 font-bold p-2 bg-black"></div>
-        {
-          allMonths.map((month) => (
-            <div class="w-30 shrink-0 p-2 text-center text-white bg-black border-gray-200 text-sm">
-              {formatMonth(month)}
-            </div>
-          ))
-        }
+        {allMonths.map((month) => (
+          <div class="w-30 shrink-0 p-2 text-center text-white bg-black border-gray-200 text-sm">
+            {formatMonth(month)}
+          </div>
+        ))}
       </div>
-      {
-        enterprises.map((enterprise) => {
-          const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
-          return (
-            <div class="flex gap-0 ">
-              <div class="w-30 shrink-0 p-2 font-semibold text-white bg-black sticky left-0 z-10">{enterprise}</div>
-              <div
-                class="grid flex-1"
-                data-months-grid
-                style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}
-              >
-                {enterpriseProjects.map((project) => {
-                  const startCol = getColumnForDate(project.data.endDate)
-                  const span = getColumnSpan(project.data.endDate, project.data.startDate)
-                  return <ProjectCard data={project.data} startCol={startCol} span={span} slug={project.id} />
-                })}
-              </div>
+      {enterprises.map((enterprise) => {
+        const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
+        return (
+          <div class="flex gap-0">
+            <div class="w-30 shrink-0 p-2 font-semibold text-white bg-black alftone-black sticky left-0 z-10">
+              {enterprise}
             </div>
-          )
-        })
-      }
+            <div
+              class="grid flex-1"
+              data-months-grid
+              style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}
+            >
+              {enterpriseProjects.map((project) => {
+                const startCol = getColumnForDate(project.data.endDate)
+                const span = getColumnSpan(project.data.endDate, project.data.startDate)
+                return <ProjectCard data={project.data} startCol={startCol} span={span} slug={project.id} />
+              })}
+            </div>
+          </div>
+        )
+      })}
     </div>
   </main>
 </Layout>

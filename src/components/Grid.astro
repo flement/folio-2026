@@ -20,6 +20,39 @@
       attribute vec2 position;
       void main() { gl_Position = vec4(position, 0.0, 1.0); }
     `
+    const vsSim = `
+      attribute vec2 position;
+      varying vec2 vUv;
+      void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }
+    `
+    const fsSim = `
+      precision highp float;
+      varying vec2 vUv;
+      uniform sampler2D cur;
+      uniform vec2 texel;
+      uniform vec2 simSize;
+      uniform float damp;
+      uniform vec4 drops[8];
+      uniform float nDrops;
+      void main() {
+        float c = texture2D(cur, vUv).r * 2.0 - 1.0;
+        float p = texture2D(cur, vUv).g * 2.0 - 1.0;
+        float l = texture2D(cur, vUv - vec2(texel.x, 0.0)).r * 2.0 - 1.0;
+        float r = texture2D(cur, vUv + vec2(texel.x, 0.0)).r * 2.0 - 1.0;
+        float d = texture2D(cur, vUv - vec2(0.0, texel.y)).r * 2.0 - 1.0;
+        float u = texture2D(cur, vUv + vec2(0.0, texel.y)).r * 2.0 - 1.0;
+        float hn = ((l + r + d + u) * 0.5 - p) * damp;
+        for (int i = 0; i < 8; i++) {
+          if (float(i) >= nDrops) continue;
+          vec4 dr = drops[i];
+          vec2 dt = (vUv - dr.xy) * simSize;
+          float dist = length(dt) / max(dr.z, 0.001);
+          if (dist <= 1.0) hn += (cos(dist * 3.14159265) + 1.0) * 0.5 * dr.w;
+        }
+        hn = clamp(hn, -1.0, 1.0);
+        gl_FragColor = vec4(hn * 0.5 + 0.5, c * 0.5 + 0.5, 0.0, 1.0);
+      }
+    `
     const fs = `
       precision highp float;
       uniform vec2 mouse;
@@ -38,8 +71,12 @@
       uniform vec2 flow2;
       uniform vec2 thresh;
       uniform vec2 opRange;
-      uniform vec4 trail[16];
-      uniform vec4 ripples[8];
+      uniform float dashCount;
+      uniform float dashDuty;
+      uniform float dashOn;
+      uniform sampler2D water;
+      uniform vec2 res;
+      uniform float wThresh;
       vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
       float snoise(vec2 v) {
         const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
@@ -69,40 +106,25 @@
         vec2 cellPos = st - cellId * cellSize;
         float distX = min(mod(st.x, cellSize), cellSize - mod(st.x, cellSize));
         float distY = min(mod(st.y, cellSize), cellSize - mod(st.y, cellSize));
-        float mainLine = step(min(distX, distY), 0.5);
+        float dashP = cellSize / max(dashCount, 1.0);
+        float dashX = mix(1.0, step(fract(st.x / dashP), dashDuty), dashOn);
+        float dashY = mix(1.0, step(fract(st.y / dashP), dashDuty), dashOn);
+        float mainLine = max(step(distX, 0.5) * dashY, step(distY, 0.5) * dashX);
         float subDistX = min(mod(cellPos.x, subSize), subSize - mod(cellPos.x, subSize));
         float subDistY = min(mod(cellPos.y, subSize), subSize - mod(cellPos.y, subSize));
-        float subLine = step(min(subDistX, subDistY), 0.5) * (1.0 - mainLine);
+        float subLine = max(step(subDistX, 0.5) * dashY, step(subDistY, 0.5) * dashX) * (1.0 - mainLine);
         vec2 hoverCell = floor(mouse / cellSize);
         vec2 hoverSub = floor((mouse - hoverCell * cellSize) / subSize);
         vec2 fragSub = floor(cellPos / subSize);
         float hover = (all(greaterThanEqual(mouse, vec2(0.0))) && all(equal(cellId, hoverCell)) && all(equal(fragSub, hoverSub))) ? 1.0 : 0.0;
-        float trailA = 0.0;
-        for (int i = 0; i < 16; i++) {
-          vec4 t = trail[i];
-          if (t.z <= 0.0) continue;
-          vec2 tCell = floor(t.xy / cellSize);
-          vec2 tSub = floor((t.xy - tCell * cellSize) / subSize);
-          float match = all(equal(cellId, tCell)) && all(equal(fragSub, tSub)) ? 1.0 : 0.0;
-          trailA = max(trailA, match * t.z);
-        }
-        float rippleA = 0.0;
-        for (int i = 0; i < 8; i++) {
-          vec4 r = ripples[i];
-          if (r.z <= 0.0) continue;
-          vec2 g = cellId * (cellSize / subSize) + fragSub;
-          vec2 rc = floor(r.xy / subSize);
-          float p = 1.0 - r.z;
-          float rad = (1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p)) * 14.0;
-          float ring = 1.0 - step(0.5, abs(length(g - rc) - rad));
-          rippleA = max(rippleA, ring * r.z);
-        }
+        float h = texture2D(water, gl_FragCoord.xy / res).r * 2.0 - 1.0;
+        float rippleA = step(wThresh, abs(h));
         vec2 g = cellId * (cellSize / subSize) + fragSub;
         float n = snoise(g * freq1 + time * flow1) * mixAmt + snoise(g * freq2 - time * flow2) * (1.0 - mixAmt);
         float n01 = n * 0.5 + 0.5;
         float fill = smoothstep(thresh.x, thresh.y, n01);
         float fillA = fill * mix(opRange.x, opRange.y, n01) * fillMax;
-        float fx = max(hover, max(trailA * 0.7, rippleA));
+        float fx = max(hover, rippleA);
         float gridA = (mainLine + subLine * 0.5) * (1.0 - fill * fillOn) * (1.0 - fx);
         gl_FragColor = vec4(0.0, 0.0, 0.0, fillA + gridA + fx);
       }
@@ -110,18 +132,67 @@
 
     const programInfo = createProgramInfo(gl, [vs, fs])
     if (!programInfo) throw Error('shader compile failed')
+    const simInfo = createProgramInfo(gl, [vsSim, fsSim])
+    if (!simInfo) throw Error('sim shader compile failed')
 
     const bufferInfo = createBufferInfoFromArrays(gl, {
       position: { numComponents: 2, data: [-1, -1, 1, -1, -1, 1, 1, 1] },
     })
 
     const mouse = { x: -1, y: -1 }
-    const trailPoints: { x: number; y: number; age: number }[] = []
-    const MAX_TRAIL = 16
-    const TRAIL_LIFE = 700
-    const MAX_RIPPLES = 8
-    const RIPPLE_LIFE = 450
-    const ripples: { x: number; y: number; t0: number }[] = []
+    const client = { x: -1, y: -1 }
+    let W = 0
+    let H = 0
+    let readTex: WebGLTexture | null = null
+    let writeTex: WebGLTexture | null = null
+    let readFBO: WebGLFramebuffer | null = null
+    let writeFBO: WebGLFramebuffer | null = null
+    const waterLoc = gl.getUniformLocation(programInfo.program, 'water')
+    const simCurLoc = gl.getUniformLocation(simInfo.program, 'cur')
+    const clicks: { u: number; v: number }[] = []
+
+    function makeTex(w: number, h: number) {
+      const t = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      const fill = new Uint8Array(w * h * 4)
+      fill.fill(128)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, fill)
+      const fbo = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return { t, fbo }
+    }
+
+    function stepSim(drops: Float32Array, n: number, damp: number) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, writeFBO)
+      gl.viewport(0, 0, W, H)
+      gl.useProgram(simInfo.program)
+      setBuffersAndAttributes(gl, simInfo, bufferInfo)
+      setUniforms(simInfo, {
+        texel: [1 / W, 1 / H],
+        simSize: [W, H],
+        damp,
+        drops,
+        nDrops: n,
+      })
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, readTex)
+      if (simCurLoc) gl.uniform1i(simCurLoc, 1)
+      drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
+      const t = readTex
+      readTex = writeTex
+      writeTex = t
+      const f = readFBO
+      readFBO = writeFBO
+      writeFBO = f
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    }
+
     const P = {
       enabled: false,
       opacity: 0.25,
@@ -132,6 +203,17 @@
       flow2: { x: 0.04, y: -0.06 },
       thresh: { x: 0.55, y: 0.85 },
       opRange: { x: 0.6, y: 1.0 },
+      dashOn: true,
+      dashCount: 15,
+      dashDuty: 0.5,
+      dropR: 1,
+      speed: 0.8,
+      damp: 0.95,
+      force: 0.5,
+      thresh2: 0.18,
+      clickR: 4,
+      clickF: 3,
+      clickDamp: 0.985,
     }
     if (import.meta.env.DEV) {
       import('tweakpane')
@@ -148,6 +230,19 @@
           f.addBinding(P, 'flow2', { x: { min: -0.3, max: 0.3 }, y: { min: -0.3, max: 0.3 } })
           f.addBinding(P, 'thresh', { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } })
           f.addBinding(P, 'opRange', { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } })
+          const d = pane.addFolder({ title: 'grid dash', expanded: true })
+          d.addBinding(P, 'dashOn')
+          d.addBinding(P, 'dashCount', { min: 1, max: 60, step: 1 })
+          d.addBinding(P, 'dashDuty', { min: 0.05, max: 0.95 })
+          const w = pane.addFolder({ title: 'water', expanded: true })
+          w.addBinding(P, 'dropR', { min: 0.5, max: 8, step: 0.1 })
+          w.addBinding(P, 'speed', { min: 0.1, max: 1, step: 0.05 })
+          w.addBinding(P, 'damp', { min: 0.9, max: 0.999, step: 0.001 })
+          w.addBinding(P, 'force', { min: 0.1, max: 1.5, step: 0.05 })
+          w.addBinding(P, 'thresh2', { min: 0.02, max: 0.6, step: 0.01 })
+          w.addBinding(P, 'clickR', { min: 1, max: 8, step: 0.1 })
+          w.addBinding(P, 'clickF', { min: 1, max: 8, step: 0.1 })
+          w.addBinding(P, 'clickDamp', { min: 0.9, max: 0.999, step: 0.001 })
           pane.element.addEventListener('pointerenter', () => document.body.classList.add('gui-hover'))
           pane.element.addEventListener('pointerleave', () => document.body.classList.remove('gui-hover'))
         })
@@ -156,15 +251,20 @@
     let dpr = 1
     let originX = 0
     let originY = 0
+    let subPx = 12
 
     subscribe((_x, _y, rawX, rawY) => {
       if (rawX < 0) {
         mouse.x = -1
         mouse.y = -1
+        client.x = -1
+        client.y = -1
         return
       }
       mouse.x = (_x + scrollX) * dpr - originX * dpr
       mouse.y = (_y + scrollY) * dpr - originY * dpr
+      client.x = _x
+      client.y = _y
     })
 
     function resize() {
@@ -174,84 +274,104 @@
       canvas.style.width = innerWidth + 'px'
       canvas.style.height = innerHeight + 'px'
       gl.viewport(0, 0, canvas.width, canvas.height)
-      // ponytail: doc-space coords go stale on dpr/origin change — drop ephemeral fx, they rebuild in frames
       const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
       originX = (gridRect?.left ?? 0) + scrollX
       originY = (gridRect?.top ?? 0) + scrollY
-      trailPoints.length = 0
-      ripples.length = 0
+      subPx = (120 * dpr) / 10
+      W = Math.max(8, Math.ceil(canvas.width / subPx))
+      H = Math.max(8, Math.ceil(canvas.height / subPx))
+      if (readTex) gl.deleteTexture(readTex)
+      if (writeTex) gl.deleteTexture(writeTex)
+      if (readFBO) gl.deleteFramebuffer(readFBO)
+      if (writeFBO) gl.deleteFramebuffer(writeFBO)
+      const a = makeTex(W, H)
+      const b = makeTex(W, H)
+      readTex = a.t
+      readFBO = a.fbo
+      writeTex = b.t
+      writeFBO = b.fbo
+      clicks.length = 0
     }
+
+    let lastCX = -1e9
+    let lastCY = -1e9
+    let acc = 0
+    let lastT = -1
+    const pending: { u: number; v: number; r: number; f: number; click: boolean }[] = []
 
     addEventListener('resize', resize)
     addEventListener('pointerdown', (e) => {
-      ripples.push({
-        x: (e.clientX + scrollX) * dpr - originX * dpr,
-        y: (e.clientY + scrollY) * dpr - originY * dpr,
-        t0: performance.now(),
+      clicks.push({
+        u: (e.clientX * dpr) / canvas.width,
+        v: (canvas.height - e.clientY * dpr) / canvas.height,
       })
-      if (ripples.length > MAX_RIPPLES) ripples.shift()
+      if (clicks.length > 8) clicks.shift()
     })
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.enable(gl.BLEND)
     resize()
 
-    let prevT = 0
     function render(now: number) {
-      const dt = Math.min(50, now - (prevT || now))
-      prevT = now
-      for (let i = trailPoints.length - 1; i >= 0; i--) {
-        trailPoints[i].age -= dt / TRAIL_LIFE
-        if (trailPoints[i].age <= 0) trailPoints.splice(i, 1)
+      if (lastT < 0) lastT = now
+      let dt = (now - lastT) / 1000
+      lastT = now
+      if (!(dt > 0)) dt = 0
+      if (dt > 0.1) dt = 0.1
+      for (const c of clicks.splice(0, 8)) {
+        pending.push({ u: c.u, v: c.v, r: P.dropR * P.clickR, f: P.force * P.clickF, click: true })
       }
-      if (mouse.x >= 0 && mouse.y >= 0) {
-        const sub0 = (120 * dpr) / 10
-        const key = (x: number, y: number) => Math.floor(x / sub0) * 100000 + Math.floor(y / sub0)
-        const tail = trailPoints[trailPoints.length - 1]
-        if (!tail) {
-          trailPoints.push({ x: mouse.x, y: mouse.y, age: 1 })
-        } else {
-          const dx = mouse.x - tail.x
-          const dy = mouse.y - tail.y
-          const dist = Math.hypot(dx, dy)
-          const n = Math.min(24, Math.ceil(dist / (6 * dpr)))
-          let pushed = false
-          for (let s = 1; s <= n; s++) {
-            const px = tail.x + (dx * s) / n
-            const py = tail.y + (dy * s) / n
-            const q = trailPoints[trailPoints.length - 1]
-            if (key(px, py) !== key(q.x, q.y)) {
-              trailPoints.push({ x: px, y: py, age: 1 })
-              if (trailPoints.length > MAX_TRAIL) trailPoints.shift()
-              pushed = true
-            }
+      if (client.x >= 0 && W > 0) {
+        const cx = client.x * dpr
+        const cy = client.y * dpr
+        if (lastCX < -1e8) {
+          lastCX = cx
+          lastCY = cy
+        }
+        const dx = cx - lastCX
+        const dy = cy - lastCY
+        const dist = Math.hypot(dx, dy)
+        if (dist > subPx * 0.5) {
+          const steps = Math.min(6, Math.ceil(dist / (subPx * 0.75)))
+          for (let s = 1; s <= steps; s++) {
+            const ix = lastCX + (dx * s) / steps
+            const iy = lastCY + (dy * s) / steps
+            pending.push({
+              u: ix / canvas.width,
+              v: (canvas.height - iy) / canvas.height,
+              r: P.dropR,
+              f: P.force,
+              click: false,
+            })
           }
-          if (!pushed) tail.age = 1
+          if (pending.length > 32) pending.splice(0, pending.length - 32)
+          lastCX = cx
+          lastCY = cy
         }
+      } else {
+        lastCX = -1e9
+        lastCY = -1e9
       }
 
-      const trail = new Float32Array(MAX_TRAIL * 4)
-      for (let i = 0; i < MAX_TRAIL; i++) {
-        const p = trailPoints[i]
-        if (p) {
-          trail[i * 4] = p.x
-          trail[i * 4 + 1] = p.y
-          trail[i * 4 + 2] = p.age
+      acc += dt * P.speed * 60
+      let guard = 0
+      while (acc >= 1 && guard < 4) {
+        const drops = new Float32Array(8 * 4)
+        const batch = pending.splice(0, 8)
+        for (let i = 0; i < batch.length; i++) {
+          drops[i * 4] = batch[i].u
+          drops[i * 4 + 1] = batch[i].v
+          drops[i * 4 + 2] = batch[i].r
+          drops[i * 4 + 3] = batch[i].f
         }
+        const clickStep = batch.some((b) => b.click)
+        stepSim(drops, batch.length, clickStep ? P.clickDamp : P.damp)
+        acc -= 1
+        guard++
       }
+      if (acc > 4) acc = 4
 
-      const ripplesU = new Float32Array(MAX_RIPPLES * 4)
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const age = 1 - (now - ripples[i].t0) / RIPPLE_LIFE
-        if (age <= 0) {
-          ripples.splice(i, 1)
-          continue
-        }
-        ripplesU[i * 4] = ripples[i].x
-        ripplesU[i * 4 + 1] = ripples[i].y
-        ripplesU[i * 4 + 2] = age
-      }
-
+      gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
       const cs = 120 * dpr
@@ -259,12 +379,12 @@
         mouse: [mouse.x, mouse.y],
         cellSize: cs,
         subSize: cs / 10,
-        trail,
-        ripples: ripplesU,
         scroll: [scrollX * dpr, scrollY * dpr],
         viewH: innerHeight * dpr,
         origin: originX * dpr,
         originY: originY * dpr,
+        res: [canvas.width, canvas.height],
+        wThresh: P.thresh2,
         time: now / 1000,
         fillMax: P.enabled ? P.opacity : 0,
         fillOn: P.enabled ? 1 : 0,
@@ -275,7 +395,13 @@
         flow2: [P.flow2.x, P.flow2.y],
         thresh: [P.thresh.x, P.thresh.y],
         opRange: [P.opRange.x, P.opRange.y],
+        dashCount: P.dashCount,
+        dashDuty: P.dashDuty,
+        dashOn: P.dashOn ? 1 : 0,
       })
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, readTex)
+      if (waterLoc) gl.uniform1i(waterLoc, 0)
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
       requestAnimationFrame(render)
     }
