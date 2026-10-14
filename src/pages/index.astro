@@ -45,7 +45,10 @@ function getColumnSpan(startDate: Date, endDate: Date) {
   <main>
     <div class="flex min-h-fit min-w-fit flex-col">
       <div class="sticky top-21 z-10 flex">
-        <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold backdrop-blur"></div>
+        <div
+          class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold backdrop-blur"
+          data-board-origin
+        ></div>
         {allMonths.map((month) => (
           <div class="w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black backdrop-blur">
             {formatMonth(month)}

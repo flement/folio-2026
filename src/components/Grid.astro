@@ -220,7 +220,11 @@
       import('tweakpane')
         .then(({ Pane }) => {
           const pane = new Pane()
+          pane.hidden = true
           pane.element.parentElement?.classList.add('grid-gui')
+          window.addEventListener('keydown', (e) => {
+            if (e.shiftKey && (e.key === 'h' || e.key === 'H')) pane.hidden = !pane.hidden
+          })
           const f = pane.addFolder({ title: 'grid noise', expanded: false })
           f.addBinding(P, 'enabled')
           f.addBinding(P, 'opacity', { min: 0, max: 1 })
