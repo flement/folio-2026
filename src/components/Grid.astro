@@ -150,7 +150,7 @@
     let writeFBO: WebGLFramebuffer | null = null
     const waterLoc = gl.getUniformLocation(programInfo.program, 'water')
     const simCurLoc = gl.getUniformLocation(simInfo.program, 'cur')
-    const clicks: { u: number; v: number }[] = []
+    const clicks: { u: number; v: number; quiet?: boolean }[] = []
 
     function makeTex(w: number, h: number) {
       const t = gl.createTexture()
@@ -309,6 +309,7 @@
       clicks.push({
         u: (e.clientX * dpr) / canvas.width,
         v: (canvas.height - e.clientY * dpr) / canvas.height,
+        quiet: e.target instanceof Element && !!e.target.closest('[data-card]'),
       })
       if (clicks.length > 8) clicks.shift()
     })
@@ -325,7 +326,7 @@
       if (dt > 0.1) dt = 0.1
       for (const c of clicks.splice(0, 8)) {
         pending.push({ u: c.u, v: c.v, r: P.dropR * P.clickR, f: P.force * P.clickF, click: true })
-        play('splash', 0.8 + c.u * 0.4)
+        if (!c.quiet) play('splash', 0.8 + c.u * 0.4)
       }
       if (client.x >= 0 && W > 0) {
         const cx = client.x * dpr
