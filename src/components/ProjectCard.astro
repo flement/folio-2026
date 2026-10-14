@@ -49,7 +49,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 ---
 
 <div
-  class="group relative bg-white/95 backdrop-blur p-4 min-h-30 overflow-hidden flex flex-col gap-2 self-start hover:shadow-xl aria-expanded:shadow-xl transition-shadow duration-300"
+  class="group relative flex min-h-30 flex-col gap-2 self-start overflow-hidden bg-white/95 p-4 outline outline-gray-200 backdrop-blur transition-shadow duration-300 hover:shadow-xl aria-expanded:shadow-xl"
   style={`grid-column: ${startCol} / span ${span};`}
   data-card
   role="button"
@@ -60,7 +60,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     <h3 class="m-0 text-sm font-bold">{data.title}</h3>
     <a
       href={data.link ?? `/projects/${baseSlug}`}
-      class="shrink-0 -m-1 marching-dots px-1 py-1"
+      class="marching-dots -m-1 shrink-0 px-1 py-1"
       aria-label={`Voir le projet ${data.title}`}
       data-link
     >
@@ -77,19 +77,19 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     </a>
   </div>
   <p class="m-0 text-xs">{data.description}</p>
-  <div class="text-xs pt-1">
+  <div class="pt-1 text-xs">
     {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
   </div>
   {gallery.length > 0 && (
     <div
-      class="grid grid-rows-[0fr] -mb-2 transition-all duration-1000 ease-out-expo group-aria-expanded:grid-rows-[1fr] group-aria-expanded:mb-0"
+      class="-mb-2 grid grid-rows-[0fr] transition-all duration-1000 ease-out-expo group-aria-expanded:mb-0 group-aria-expanded:grid-rows-[1fr]"
       data-gallery
     >
       <div class="min-h-0 overflow-hidden">
         <div class="relative">
           <div class="flex snap-x items-center gap-2 overflow-x-auto" data-carousel>
             {gallery.map(({ media, file }) => (
-              <div class="relative shrink-0 snap-center media-dither">
+              <div class="media-dither relative shrink-0 snap-center">
                 {file!.kind === 'video' ? (
                   <video
                     src={file!.src as string}
@@ -117,7 +117,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
               <button
                 type="button"
                 aria-label="previous media"
-                class="absolute! left-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                class="marching-dots absolute! top-1/2 left-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
                 data-prev
               >
                 <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
@@ -127,7 +127,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
               <button
                 type="button"
                 aria-label="next media"
-                class="absolute! right-1 top-1/2 -translate-y-1/2 bg-white text-black px-2 py-1 aspect-square text-xs marching-dots"
+                class="marching-dots absolute! top-1/2 right-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
                 data-next
               >
                 <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
@@ -143,12 +143,16 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 </div>
 
 <script>
+  import { play } from '../utils/sound.ts'
   document.querySelectorAll('[data-card]').forEach((card) => {
     if (!(card instanceof HTMLElement) || card.dataset.init) return
     card.dataset.init = '1'
     const track = card.querySelector('[data-carousel]')
-    const toggle = (open?: boolean) =>
-      card.setAttribute('aria-expanded', String(open ?? card.getAttribute('aria-expanded') !== 'true'))
+    const toggle = (open?: boolean) => {
+      const next = open ?? card.getAttribute('aria-expanded') !== 'true'
+      card.setAttribute('aria-expanded', String(next))
+      play(next ? 'open' : 'close')
+    }
     card.addEventListener('click', (e) => {
       if (e.target instanceof HTMLElement && e.target.closest('[data-gallery], a')) return
       toggle()
@@ -192,10 +196,12 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     const step = () => track.clientWidth + 8
     card?.querySelector('[data-prev]')?.addEventListener('click', (e) => {
       e.stopPropagation()
+      play('nav')
       track.scrollBy({ left: -step(), behavior: 'smooth' })
     })
     card?.querySelector('[data-next]')?.addEventListener('click', (e) => {
       e.stopPropagation()
+      play('nav')
       track.scrollBy({ left: step(), behavior: 'smooth' })
     })
   })

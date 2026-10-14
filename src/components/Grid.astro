@@ -9,6 +9,7 @@
     setBuffersAndAttributes,
   } from 'twgl.js'
   import { subscribe } from '../stores/mouse.ts'
+  import { play } from '../utils/sound.ts'
 
   function createGrid() {
     const canvas = document.getElementById('grid-canvas') as HTMLCanvasElement | null
@@ -320,6 +321,7 @@
       if (dt > 0.1) dt = 0.1
       for (const c of clicks.splice(0, 8)) {
         pending.push({ u: c.u, v: c.v, r: P.dropR * P.clickR, f: P.force * P.clickF, click: true })
+        play('splash', 0.8 + c.u * 0.4)
       }
       if (client.x >= 0 && W > 0) {
         const cx = client.x * dpr
@@ -347,6 +349,9 @@
           if (pending.length > 32) pending.splice(0, pending.length - 32)
           lastCX = cx
           lastCY = cy
+          const speed = Math.min(1, dist / (subPx * 3))
+          const pan = cx / canvas.width
+          play('ripple', 0.7 + pan * 0.6, 0.4 + speed)
         }
       } else {
         lastCX = -1e9

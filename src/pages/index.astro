@@ -43,11 +43,11 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 <Layout>
   <Header />
   <main>
-    <div class="flex flex-col min-w-fit min-h-fit">
-      <div class="flex sticky top-21 z-10">
-        <div class="w-30 shrink-0 font-bold p-2 z-10 sticky left-0 border-r border-gray-200 bg-white/95 backdrop-blur"></div>
+    <div class="flex min-h-fit min-w-fit flex-col">
+      <div class="sticky top-21 z-10 flex">
+        <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold backdrop-blur"></div>
         {allMonths.map((month) => (
-          <div class="w-30 shrink-0 p-2 text-center text-black border-b border-r bg-white/95 backdrop-blur border-gray-200 text-sm">
+          <div class="w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black backdrop-blur">
             {formatMonth(month)}
           </div>
         ))}
@@ -56,7 +56,7 @@ function getColumnSpan(startDate: Date, endDate: Date) {
         const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
         return (
           <div class="flex gap-0">
-            <div class="border-b left-0 sticky w-30 shrink-0 p-2 font-semibold text-black z-10 border-r border-gray-200 bg-white/95 backdrop-blur">
+            <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black backdrop-blur">
               <span class="sticky top-33">{enterprise}</span>
             </div>
             <div
