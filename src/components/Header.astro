@@ -5,8 +5,11 @@ const reader = createReader(process.cwd(), keystaticConfig)
 const siteSetting = await reader.singletons.settings.read()
 ---
 
-<header class="bg-white w-screen sticky top-0 left-0 inline-block z-20 h-21">
-  <h1 class="text-lg">{siteSetting?.name} <span class="text-xs">({siteSetting?.fullName})</span></h1>
+<header class="bg-white/95 backdrop-blur w-screen sticky top-0 left-0 inline-block z-20 h-21">
+  <h1 class="text-lg">
+    {siteSetting?.name}
+    <span class="text-xs">({siteSetting?.fullName})</span>
+  </h1>
   <div class="flex gap-4">
     <div>
       <h2>Infos</h2>
@@ -21,7 +24,9 @@ const siteSetting = await reader.singletons.settings.read()
         <a class="marching-dots transition-all" href="https://www.behance.net/clement-renou" target="_blank">
           behance
         </a>
-        <a class="marching-dots transition-all" href="mailto:clement@residenceprincipale.net">email</a>
+        <a class="marching-dots transition-all" href="mailto:clement@residenceprincipale.net">
+          email
+        </a>
       </p>
     </div>
   </div>
