@@ -5,7 +5,7 @@ const reader = createReader(process.cwd(), keystaticConfig)
 const siteSetting = await reader.singletons.settings.read()
 ---
 
-<header class="bg-white/95 backdrop-blur w-screen sticky top-0 left-0 inline-block z-20 h-21">
+<header class="bg-white/95 backdrop-blur w-screen sticky top-0 left-0 inline-block z-20 h-21 border-b border-gray-200">
   <h1 class="text-lg">
     {siteSetting?.name}
     <span class="text-xs">({siteSetting?.fullName})</span>
