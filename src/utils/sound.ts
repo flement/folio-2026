@@ -26,17 +26,20 @@ function ac() {
   return ctx
 }
 
-function tone(f0: number, f1: number, dur: number, gain = 0.03, delay = 0) {
+function tone(f0: number, f1: number, dur: number, gain = 0.03, delay = 0, cutoff = 8000) {
   const c = ac()
   const t = c.currentTime + delay
   const osc = c.createOscillator()
+  const f = c.createBiquadFilter()
   const g = c.createGain()
   osc.type = 'square'
   osc.frequency.setValueAtTime(f0, t)
   osc.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur)
+  f.type = 'lowpass'
+  f.frequency.value = cutoff
   g.gain.setValueAtTime(gain, t)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  osc.connect(g).connect(c.destination)
+  osc.connect(f).connect(g).connect(c.destination)
   osc.start(t)
   osc.stop(t + dur + 0.02)
 }
@@ -55,7 +58,8 @@ async function sample(url: string) {
   src.start()
 }
 
-export function play(name: SfxName, pitch = 1, volume = 1) {
+export function play(name: SfxName, pitch = 1, volume = 1, depth = 0.5) {
+  depth = Math.min(1, Math.max(0, depth))
   if (muted) return
   try {
     const now = performance.now()
@@ -85,15 +89,23 @@ export function play(name: SfxName, pitch = 1, volume = 1) {
         tone(880, 880, 0.045)
         tone(1318, 1318, 0.09, 0.03, 0.045)
         break
-      case 'splash':
-        tone(320 * pitch, 70 * pitch, 0.14, 0.02 * volume)
-        tone(480 * pitch, 90 * pitch, 0.12, 0.012 * volume, 0.09)
-        tone(240 * pitch, 50 * pitch, 0.18, 0.008 * volume, 0.18)
+      case 'splash': {
+        const yPitch = 1.4 - depth * 0.8
+        const dur = 0.4 + depth * 2.2
+        const cut = 12000 - depth * 11500
+        tone(320 * pitch * yPitch, 70 * pitch * yPitch, 0.14 * dur, 0.02 * volume, 0, cut)
+        tone(480 * pitch * yPitch, 90 * pitch * yPitch, 0.12 * dur, 0.012 * volume, 0.02 + depth * 0.14, cut * 1.2)
+        tone(240 * pitch * yPitch, 50 * pitch * yPitch, 0.18 * dur, 0.008 * volume, 0.04 + depth * 0.28, cut * 0.8)
         break
-      case 'ripple':
-        tone(520 * pitch, 180 * pitch, 0.09, 0.016 * volume)
-        tone(780 * pitch, 260 * pitch, 0.07, 0.008 * volume, 0.07)
+      }
+      case 'ripple': {
+        const yPitch = 1.4 - depth * 0.8
+        const dur = 0.4 + depth * 2.2
+        const cut = 12000 - depth * 11500
+        tone(520 * pitch * yPitch, 180 * pitch * yPitch, 0.09 * dur, 0.016 * volume, 0, cut)
+        tone(780 * pitch * yPitch, 260 * pitch * yPitch, 0.07 * dur, 0.008 * volume, 0.02 + depth * 0.14, cut * 1.2)
         break
+      }
     }
   } catch {}
 }

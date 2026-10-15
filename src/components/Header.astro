@@ -2,16 +2,27 @@
 import { createReader } from '@keystatic/core/reader'
 import keystaticConfig from '../../keystatic.config.ts'
 import SfxToggle from './SfxToggle.astro'
+import NavPad from './NavPad.astro'
+import TypeFilter from './TypeFilter.astro'
 const reader = createReader(process.cwd(), keystaticConfig)
 const siteSetting = await reader.singletons.settings.read()
+
+interface Props {
+  types?: string[]
+}
+
+const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
 ---
 
 <header class="sticky top-0 left-0 z-20 inline-block h-21 w-screen border-b border-gray-200 bg-white/95 backdrop-blur">
   <SfxToggle />
-  <h1 class="text-lg">
-    {siteSetting?.name}
-    <span class="text-xs">({siteSetting?.fullName})</span>
-  </h1>
+  <div class="flex items-center justify-between gap-2">
+    <h1 class="text-lg">
+      {siteSetting?.name}
+      <span class="text-xs">({siteSetting?.fullName})</span>
+    </h1>
+    <NavPad />
+  </div>
   <div class="flex gap-4">
     <div>
       <h2>Infos</h2>
@@ -26,10 +37,38 @@ const siteSetting = await reader.singletons.settings.read()
         <a class="marching-dots transition-all" href="https://www.behance.net/clement-renou" target="_blank">
           behance
         </a>
-        <a class="marching-dots transition-all" href="mailto:clement@residenceprincipale.net">
-          email
+        <a class="marching-dots transition-all" href="https://www.linkedin.com/in/clement-renou" target="_blank">
+          linkedin
         </a>
+        <button id="copy-email" type="button" class="marching-dots cursor-pointer transition-all" aria-live="polite">
+          email
+        </button>
       </p>
     </div>
+    <TypeFilter types={types} />
   </div>
 </header>
+
+<script>
+  const btn = document.getElementById('copy-email')
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const address = ['clement', 'residenceprincipale.net'].join('@')
+      try {
+        await navigator.clipboard.writeText(address)
+      } catch {
+        const ta = document.createElement('textarea')
+        ta.value = address
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        ta.remove()
+      }
+      const prev = btn.textContent
+      btn.textContent = 'copied'
+      setTimeout(() => {
+        btn.textContent = prev
+      }, 1500)
+    })
+  }
+</script>

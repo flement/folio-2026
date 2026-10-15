@@ -36,6 +36,16 @@ export default config({
         }),
         startDate: fields.date({ label: 'Start Date' }),
         endDate: fields.date({ label: 'End Date' }),
+        type: fields.select({
+          label: 'Type',
+          options: [
+            { label: 'Web', value: 'Web' },
+            { label: 'Installation', value: 'Installation' },
+            { label: 'Game', value: 'Game' },
+            { label: 'Tool', value: 'Tool' },
+          ],
+          defaultValue: 'Web',
+        }),
       },
     }),
   },

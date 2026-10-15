@@ -1,0 +1,129 @@
+---
+interface Props {
+  types?: string[]
+}
+
+const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
+---
+
+<fieldset data-type-filter class="flex flex-col gap-1">
+  <legend class="">Type</legend>
+  <div class="relative flex flex-wrap -space-x-px" data-type-track>
+    <span aria-hidden="true" data-type-frame></span>
+    <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black uppercase">
+      <input type="radio" name="project-type" value="" checked data-type-toggle class="sr-only" />
+      Tout
+    </label>
+    {types.map((type) => (
+      <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black uppercase">
+        <input type="radio" name="project-type" value={type} data-type-toggle class="sr-only" />
+        {type}
+      </label>
+    ))}
+  </div>
+</fieldset>
+
+<style is:global>
+  [data-type-frame] {
+    position: absolute;
+    z-index: 20;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 0 / 100% 2px,
+      repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 100% 0 / 2px 100%,
+      repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 100% / 100% 2px,
+      repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 0 0 / 2px 100%;
+    background-repeat: no-repeat;
+    animation: ants-march 1s linear infinite;
+    transition:
+      left 180ms ease,
+      top 180ms ease,
+      width 180ms ease,
+      height 180ms ease;
+  }
+</style>
+
+<script>
+  import { play } from '../utils/sound.ts'
+  const root = document.querySelector('[data-type-filter]')
+  const track = root?.querySelector('[data-type-track]')
+  const frame = track?.querySelector('[data-type-frame]')
+  const labels = track ? Array.from(track.querySelectorAll('label')) : []
+  const OFFSET = 4
+  const OFFSET_ACTIVE = 2
+  let hovered: HTMLElement | null = null
+  let focused: HTMLElement | null = null
+  let pressed: HTMLElement | null = null
+  const checkedLabel = () =>
+    (root?.querySelector('label:has([data-type-toggle]:checked)') as HTMLElement | null) ?? null
+  const place = (el: HTMLElement, offset: number) => {
+    if (!(frame instanceof HTMLElement) || !(track instanceof HTMLElement)) return
+    const t = track.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    frame.style.left = `${r.left - t.left - offset}px`
+    frame.style.top = `${r.top - t.top - offset}px`
+    frame.style.width = `${r.width + offset * 2}px`
+    frame.style.height = `${r.height + offset * 2}px`
+  }
+  const render = () => {
+    if (pressed) {
+      place(pressed, OFFSET_ACTIVE)
+      return
+    }
+    const target = hovered ?? focused ?? checkedLabel()
+    if (!target) return
+    const active = hovered || focused ? OFFSET : target === checkedLabel() ? OFFSET_ACTIVE : OFFSET
+    place(target, active)
+  }
+  const applyFilter = () => {
+    const checked = document.querySelector('[data-type-toggle]:checked')
+    const active = checked instanceof HTMLInputElement ? checked.value : ''
+    document.querySelectorAll('[data-enterprise-row]').forEach((row) => {
+      if (!(row instanceof HTMLElement)) return
+      let visible = 0
+      row.querySelectorAll('[data-card]').forEach((card) => {
+        if (!(card instanceof HTMLElement)) return
+        const hit = !active || (card.dataset.type ?? 'Web') === active
+        card.classList.toggle('hidden', !hit)
+        if (hit) visible++
+      })
+      row.classList.toggle('hidden', visible === 0)
+    })
+  }
+  labels.forEach((label) => {
+    label.addEventListener('mouseenter', () => {
+      hovered = label
+      render()
+    })
+    label.addEventListener('focusin', () => {
+      focused = label
+      render()
+    })
+    label.addEventListener('focusout', (e) => {
+      const next = (e.relatedTarget as HTMLElement | null)?.closest?.('label') ?? null
+      focused = next && track?.contains(next) ? (next as HTMLElement) : null
+      render()
+    })
+    label.addEventListener('mousedown', () => {
+      pressed = label
+      render()
+    })
+    label.addEventListener('mouseup', () => {
+      pressed = null
+      render()
+    })
+  })
+  track?.addEventListener('mouseleave', () => {
+    hovered = null
+    render()
+  })
+  document.querySelectorAll('[data-type-toggle]').forEach((toggle) => {
+    toggle.addEventListener('change', () => {
+      play('nav')
+      render()
+      applyFilter()
+    })
+  })
+  addEventListener('resize', () => render())
+  render()
+</script>

@@ -1,0 +1,190 @@
+---
+---
+
+<div class="flex items-center gap-2 pr-8" role="group" aria-label="Naviguer dans la grille">
+  <span class="text-xs">ZQSD / flèches</span>
+  <div class="inline-flex flex-col">
+    <div class="flex justify-center">
+      <button
+        type="button"
+        data-pad="up"
+        aria-label="Haut (Z ou flèche haut)"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-b-0 border-gray-200 text-black"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          class="size-3 -rotate-90"
+        >
+          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+        </svg>
+      </button>
+    </div>
+    <div class="flex">
+      <button
+        type="button"
+        data-pad="left"
+        aria-label="Gauche (Q ou flèche gauche)"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-r-0 border-gray-200 text-black"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          class="size-3 rotate-180"
+        >
+          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-pad="down"
+        aria-label="Bas (S ou flèche bas)"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          class="size-3 rotate-90"
+        >
+          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-pad="right"
+        aria-label="Droite (D ou flèche droite)"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-l-0 border-gray-200 text-black"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 100 100"
+          aria-hidden="true"
+          fill="currentColor"
+          shape-rendering="crispEdges"
+          class="size-3"
+        >
+          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STEP = 120
+  const HOLD_DELAY = 250
+  const SPEED = 600
+  const DIRS: Record<string, [number, number]> = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0],
+  }
+  const btns = [...document.querySelectorAll('[data-pad]')].filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement && typeof el.dataset.pad === 'string' && el.dataset.pad in DIRS,
+  )
+  const btnOf = new Map(btns.map((el) => [el.dataset.pad as string, el]))
+  const active = new Map<string, number>()
+  let raf = 0
+  let last = 0
+
+  const setOn = (dir: string, on: boolean) => btnOf.get(dir)?.classList.toggle('is-on', on)
+  const stepOnce = (dir: string) => {
+    const [dx, dy] = DIRS[dir]
+    scrollBy({ left: dx * STEP, top: dy * STEP, behavior: 'auto' })
+  }
+
+  function loop(now: number) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+    last = now
+    let mx = 0
+    let my = 0
+    active.forEach((t0, dir) => {
+      if (now - t0 < HOLD_DELAY) return
+      mx += DIRS[dir][0]
+      my += DIRS[dir][1]
+    })
+    if (mx !== 0 || my !== 0) scrollBy({ left: mx * SPEED * dt, top: my * SPEED * dt, behavior: 'auto' })
+    raf = active.size > 0 ? requestAnimationFrame(loop) : 0
+  }
+
+  function press(dir: string) {
+    if (active.has(dir)) return
+    active.set(dir, performance.now())
+    setOn(dir, true)
+    stepOnce(dir)
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame(loop)
+    }
+  }
+
+  function release(dir: string) {
+    active.delete(dir)
+    setOn(dir, false)
+    if (active.size === 0 && raf) {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+  }
+
+  function releaseAll() {
+    ;[...active.keys()].forEach(release)
+  }
+
+  btns.forEach((el) => {
+    const dir = el.dataset.pad as string
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      press(dir)
+    })
+    el.addEventListener('pointerup', () => release(dir))
+    el.addEventListener('pointercancel', () => release(dir))
+    el.addEventListener('lostpointercapture', () => release(dir))
+    el.addEventListener('contextmenu', (e) => e.preventDefault())
+  })
+
+  const keyDir = (k: string): string | null =>
+    k === 'arrowup' || k === 'z' || k === 'w'
+      ? 'up'
+      : k === 'arrowdown' || k === 's'
+        ? 'down'
+        : k === 'arrowleft' || k === 'q' || k === 'a'
+          ? 'left'
+          : k === 'arrowright' || k === 'd'
+            ? 'right'
+            : null
+
+  const guard = () => {
+    const t = document.activeElement as HTMLElement | null
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
+      return true
+    if (!document.getElementById('snake-canvas')?.classList.contains('hidden')) return true
+    return false
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || guard()) return
+    const dir = keyDir(e.key.toLowerCase())
+    if (!dir) return
+    e.preventDefault()
+    press(dir)
+  })
+  addEventListener('keyup', (e) => {
+    const dir = keyDir(e.key.toLowerCase())
+    if (dir) release(dir)
+  })
+  addEventListener('blur', releaseAll)
+  addEventListener('pointerup', releaseAll)
+  addEventListener('pointercancel', releaseAll)
+</script>

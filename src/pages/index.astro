@@ -13,6 +13,8 @@ const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())))
 
 const enterprises = Array.from(new Map(projects.map((p) => [p.data.enterprise, p.data.enterprise])).values())
 
+const types = ['Web', 'Installation', 'Game', 'Tool'].filter((t) => projects.some((p) => p.data.type === t))
+
 function getMonthsBetween(start: Date, end: Date) {
   const months = []
   const current = new Date(start)
@@ -41,7 +43,7 @@ function getColumnSpan(startDate: Date, endDate: Date) {
 ---
 
 <Layout>
-  <Header />
+  <Header types={types} />
   <main>
     <div class="flex min-h-fit min-w-fit flex-col">
       <div class="sticky top-21 z-10 flex">
@@ -58,7 +60,7 @@ function getColumnSpan(startDate: Date, endDate: Date) {
       {enterprises.map((enterprise) => {
         const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
         return (
-          <div class="flex gap-0">
+          <div class="flex gap-0" data-enterprise-row>
             <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black backdrop-blur">
               <span class="sticky top-33">{enterprise}</span>
             </div>

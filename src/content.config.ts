@@ -9,6 +9,7 @@ const projects = defineCollection({
     description: z.string(),
     medias: z.array(z.string()),
     enterprise: z.enum(['AKQA', '9p', 'Freelance', 'Gobelins']),
+    type: z.enum(['Web', 'Installation', 'Game', 'Tool']).default('Web'),
     startDate: z.coerce.date(),
     endDate: z.coerce.date(),
   }),

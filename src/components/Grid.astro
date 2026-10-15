@@ -155,7 +155,7 @@
     let writeFBO: WebGLFramebuffer | null = null
     const waterLoc = gl.getUniformLocation(programInfo.program, 'water')
     const simCurLoc = gl.getUniformLocation(simInfo.program, 'cur')
-    const clicks: { u: number; v: number; quiet?: boolean }[] = []
+    const clicks: { u: number; v: number; d: number; quiet?: boolean }[] = []
 
     function makeTex(w: number, h: number) {
       const t = gl.createTexture()
@@ -325,7 +325,8 @@
       clicks.push({
         u: (e.clientX * dpr + scrollX * dpr) / texW,
         v: (texH - e.clientY * dpr - scrollY * dpr) / texH,
-        quiet: e.target instanceof Element && !!e.target.closest('[data-card]'),
+        d: e.clientY / innerHeight,
+        quiet: e.target instanceof Element && !!e.target.closest('[data-card], [data-pad], [data-type-filter]'),
       })
       if (clicks.length > 8) clicks.shift()
     })
@@ -342,7 +343,7 @@
       if (dt > 0.1) dt = 0.1
       for (const c of clicks.splice(0, 8)) {
         pending.push({ u: c.u, v: c.v, r: P.dropR * P.clickR, f: P.force * P.clickF, scroll: false, click: true })
-        if (!c.quiet) play('splash', 0.8 + c.u * 0.4)
+        if (!c.quiet) play('splash', 0.8 + c.u * 0.4, 1, c.d)
       }
       if (client.x >= 0 && W > 0) {
         const cx = client.x * dpr
@@ -385,7 +386,7 @@
           lastGY = gy
           const speed = Math.min(1, sdist / (subPx * 3))
           const pan = cx / canvas.width
-          play('ripple', 0.7 + pan * 0.6, 0.4 + speed)
+          play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
         } else {
           // scroll seul: même rendu que la souris (gouttes rondes), déplacement grille sans atténuation
           const tdist = Math.hypot(gdx, gdy)
@@ -410,7 +411,7 @@
             lastGY = gy
             const speed = Math.min(1, tdist / (subPx * 3))
             const pan = cx / canvas.width
-            play('ripple', 0.7 + pan * 0.6, 0.4 + speed)
+            play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
           }
         }
       } else {

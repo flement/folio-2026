@@ -124,20 +124,40 @@ body.gui-hover #coords {
     transition: none;
   }
 }
+:focus {
+  outline: none;
+}
+
 .marching-dots {
   position: relative;
 }
 
-.marching-dots:hover::after {
+:where(a, button, [tabindex], label):not([data-card], [data-card] *):has(:focus-visible),
+:where(a, button, [tabindex]):not([data-card], [data-card] *):active {
+  position: relative;
+}
+
+.marching-dots:not([data-card], [data-card] *):hover::after,
+.marching-dots:not([data-card], [data-card] *):active::after,
+.marching-dots:not([data-card], [data-card] *).is-on::after,
+.marching-dots:not([data-card], [data-card] *):focus-visible::after,
+:where(a, button, [tabindex]):not([data-card], [data-card] *):focus-visible::after,
+:where(a, button, [tabindex]):not([data-card], [data-card] *):active::after,
+:where(label):has(:focus-visible)::after {
   content: '';
   position: absolute;
   inset: -4px;
   pointer-events: none;
   background:
-    repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 4px) 0 0 / 100% 2px,
-    repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px) 100% 0 / 2px 100%,
-    repeating-linear-gradient(to right, currentColor 0 2px, transparent 2px 4px) 0 100% / 100% 2px,
-    repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px) 0 0 / 2px 100%;
+    repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 0 / 100% 2px,
+    repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 100% 0 / 2px 100%,
+    repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 100% / 100% 2px,
+    repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 0 0 / 2px 100%;
   background-repeat: no-repeat;
   animation: ants-march 1s linear infinite;
+}
+.marching-dots:not([data-card], [data-card] *).is-on::after,
+.marching-dots:not([data-card], [data-card] *):active::after,
+:where(a, button, [tabindex]):not([data-card], [data-card] *):active::after {
+  inset: -2px;
 }

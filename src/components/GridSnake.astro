@@ -57,11 +57,11 @@
     let originY = 0
     let anchorL = 0 // css px, viewport-relative: right edge of left sticky column
     let anchorT = 0 // css px, viewport-relative: bottom edge of sticky months bar
-    // juice: ripple rings + debris on eat, head pop on turn, shake + burst on death
-    let ripples: { x: number; y: number; t0: number }[] = []
-    let parts: { x: number; y: number; vx: number; vy: number; t0: number }[] = []
+    // juice: debris pomme, head pop virage, shake + burst mort
+    let parts: { x: number; y: number; dx: number; dy: number; ox: number; oy: number; sp: number; t0: number }[] = []
     let turnAt = -1e9
     let eatAt = -1e9
+    let lastBlink: boolean | null = null
 
     function updateAnchors() {
       const el = document.querySelector('[data-board-origin]')
@@ -134,12 +134,14 @@
       lastT = 0
       dead = false
       exiting = false
+      parts = []
       placeFood()
       active = true
       introTimers.forEach(clearTimeout)
       introTimers = []
       const jingle = (ms: number, fn: () => void) => introTimers.push(window.setTimeout(fn, ms))
       introAt = performance.now()
+      lastBlink = null
       canvas.classList.remove('hidden')
       overlay.classList.remove('hidden')
       lastMX = -1
@@ -147,16 +149,20 @@
       card.style.opacity = '0'
       titleEl.textContent = 'score · 0'
       subEl.textContent = 'arrows / wasd · h: hide projects · esc quits'
-      // jingle borne: pièce + nappe titre + sortie
-      play('nav')
-      jingle(150, () => play('click', 0.5))
-      jingle(420, () => play('click', 1.4))
-      jingle(820, () => play('open'))
-      jingle(1500, () => play('click', 2))
+      // jingle borne calé sur visuels: sweep -> logo lock -> sweep snake -> go
+      play('ripple', 0.9)
+      jingle(TITLE_END, () => play('click', 1.8))
+      jingle(TITLE_END, () => play('ripple', 1.2))
+      jingle(INTRO_MS, () => play('nav'))
     }
 
     function skipIntro() {
-      if (active && performance.now() - introAt < INTRO_MS) introAt = performance.now() - INTRO_MS
+      if (active && performance.now() - introAt < INTRO_MS) {
+        introTimers.forEach(clearTimeout)
+        introTimers = []
+        introAt = performance.now() - INTRO_MS
+        play('nav')
+      }
     }
 
     function stop() {
@@ -164,7 +170,8 @@
       exiting = true
       exitAt = performance.now()
       card.style.opacity = '0'
-      ripples = []
+      introTimers.forEach(clearTimeout)
+      introTimers = []
       parts = []
       play('close')
       play('click', 1.4)
@@ -207,11 +214,26 @@
         // debris burst along whole body: 8 dirs grille, vitesses en sub-cells/sec
         for (const s of snake) {
           const dirs = [
-            [1, 0], [-1, 0], [0, 1], [0, -1],
-            [1, 1], [1, -1], [-1, 1], [-1, -1],
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+            [1, 1],
+            [1, -1],
+            [-1, 1],
+            [-1, -1],
           ]
           const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)]
-          parts.push({ x: s.x, y: s.y, vx: dx * (15 + Math.floor(Math.random() * 20)), vy: dy * (15 + Math.floor(Math.random() * 20)), t0: now })
+          parts.push({
+            x: s.x,
+            y: s.y,
+            dx,
+            dy,
+            ox: Math.floor(Math.random() * 5),
+            oy: Math.floor(Math.random() * 5),
+            sp: 1,
+            t0: now,
+          })
         }
         titleEl.textContent = `game over · ${score}`
         subEl.textContent = 'space to replay · esc to quit'
@@ -222,19 +244,41 @@
       if (eats) {
         score++
         titleEl.textContent = `score · ${score}`
+        card.animate([{ scale: '1' }, { scale: '1.25' }, { scale: '0.96' }, { scale: '1.08' }, { scale: '1' }], {
+          duration: 360,
+          easing: 'steps(5, jump-none)',
+        })
+        titleEl.animate([{ scale: '1' }, { scale: '1.6' }, { scale: '0.9' }, { scale: '1.15' }, { scale: '1' }], {
+          duration: 360,
+          easing: 'steps(5, jump-none)',
+        })
         stepMs = Math.max(80, stepMs - 3)
         eatAt = now
-        ripples.push({ x: head.x, y: head.y, t0: now })
-        for (let i = 0; i < 8; i++) {
-          const dirs = [
-            [1, 0], [-1, 0], [0, 1], [0, -1],
-            [1, 1], [1, -1], [-1, 1], [-1, -1],
-          ]
-          const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)]
-          parts.push({ x: head.x, y: head.y, vx: dx * (20 + Math.floor(Math.random() * 20)), vy: dy * (20 + Math.floor(Math.random() * 20)), t0: now })
+        // debris vers l'avant + côtés, jamais dans le corps
+        const px = -dir.y
+        const py = dir.x
+        const cone = [
+          [dir.x, dir.y],
+          [dir.x + px, dir.y + py],
+          [dir.x - px, dir.y - py],
+          [px, py],
+          [-px, -py],
+        ]
+        for (let i = 0; i < 16; i++) {
+          const [dx, dy] = cone[Math.floor(Math.random() * cone.length)]
+          parts.push({
+            x: head.x,
+            y: head.y,
+            dx,
+            dy,
+            ox: Math.floor(Math.random() * 5),
+            oy: Math.floor(Math.random() * 5),
+            sp: 1,
+            t0: now,
+          })
         }
-        play('splash', 0.9 + score * 0.02)
-        play('click', 1 + score * 0.03)
+        play('splash', Math.min(1.8, 1 + score * 0.06))
+        play('click', Math.min(2, 1.1 + score * 0.05))
         placeFood()
       } else {
         snake.pop()
@@ -298,27 +342,13 @@
           ctx.fillRect(px - g / 2, py - g / 2, cell + g, cell + g)
         } else ctx.fillRect(px + gap, py + gap, cell - gap * 2, cell - gap * 2)
       })
-      // eat ripple: anneau carré 1 sub d'épaisseur, rayon en subs entiers, 5 steps puis off franc
-      ripples = ripples.filter((r) => now - r.t0 < 450)
-      for (const r of ripples) {
-        const stepI = Math.floor(((now - r.t0) / 450) * 5)
-        const rad = 3 + stepI * 2 // subs
-        const cx = Math.round(x0 + r.x * cell + cell / 2)
-        const cy = Math.round(y0 + r.y * cell + cell / 2)
-        // 4 côtés en fillRect, snappés au sub
-        ctx.fillRect(cx - rad * sub, cy - rad * sub, rad * 2 * sub, sub)
-        ctx.fillRect(cx - rad * sub, cy + rad * sub - sub, rad * 2 * sub, sub)
-        ctx.fillRect(cx - rad * sub, cy - rad * sub, sub, rad * 2 * sub)
-        ctx.fillRect(cx + rad * sub - sub, cy - rad * sub, sub, rad * 2 * sub)
-      }
-      // debris: 1 sub fixe (2x2 les 120 premières ms), positions snappées, off franc
-      parts = parts.filter((p) => now - p.t0 < 450)
+      // debris: 1 sub / 40ms, off franc à 240ms
+      parts = parts.filter((p) => now - p.t0 < 240)
       for (const p of parts) {
-        const t = (now - p.t0) / 1000
-        const sx = Math.round(p.x * 5 + 2 + p.vx * t)
-        const sy = Math.round(p.y * 5 + 2 + p.vy * t)
-        const w = now - p.t0 < 120 ? 2 : 1
-        ctx.fillRect(x0 + sx * sub, y0 + sy * sub, w * sub + 1, w * sub + 1)
+        const stepI = Math.floor((now - p.t0) / 40)
+        const sx = p.x * 5 + p.ox + p.dx * stepI * p.sp
+        const sy = p.y * 5 + p.oy + p.dy * stepI * p.sp
+        ctx.fillRect(x0 + sx * sub, y0 + sy * sub, sub + 1, sub + 1)
       }
     }
 
@@ -345,10 +375,17 @@
           }
         }
         // logo qui clignote franc dès la révélation
-        if (Math.floor(el / BLINK_MS) % 2 === 0) drawTitle(f - 12, cell, x0, y0)
+        // bip que sur apparition, même front que visuel
+        const onSweep = Math.floor(el / BLINK_MS) % 2 === 0
+        if (onSweep && lastBlink !== true) play('click', 1.4)
+        lastBlink = onSweep
+        if (onSweep) drawTitle(f - 12, cell, x0, y0)
       } else if (el < TITLE_END) {
-        // logo complet qui clignote franc
-        if (Math.floor(el / BLINK_MS) % 2 === 0) drawTitle(Infinity, cell, x0, y0)
+        // logo complet qui clignote franc + bip sur apparition seule, même front que visuel
+        const on = Math.floor(el / BLINK_MS) % 2 === 0
+        if (on && lastBlink !== true) play('click', 1.4)
+        lastBlink = on
+        if (on) drawTitle(Infinity, cell, x0, y0)
       } else {
         // sortie: même bande, révèle le début du snake derrière elle
         const sub = cell / 5
