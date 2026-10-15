@@ -156,6 +156,15 @@
     const waterLoc = gl.getUniformLocation(programInfo.program, 'water')
     const simCurLoc = gl.getUniformLocation(simInfo.program, 'cur')
     const clicks: { u: number; v: number; d: number; quiet?: boolean }[] = []
+    let raf = 0
+    let lastActive = performance.now()
+    const IDLE_MS = 2500
+    let prevRawX = -2
+    let prevRawY = -2
+    function kick() {
+      lastActive = performance.now()
+      if (!raf) raf = requestAnimationFrame(render)
+    }
 
     function makeTex(w: number, h: number) {
       const t = gl.createTexture()
@@ -266,6 +275,11 @@
     let subPx = 12
 
     subscribe((_x, _y, rawX, rawY) => {
+      if (rawX !== prevRawX || rawY !== prevRawY) {
+        prevRawX = rawX
+        prevRawY = rawY
+        kick()
+      }
       if (rawX < 0) {
         mouse.x = -1
         mouse.y = -1
@@ -280,7 +294,7 @@
     })
 
     function resize() {
-      dpr = window.devicePixelRatio || 1
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.ceil(innerWidth * dpr)
       canvas.height = Math.ceil(innerHeight * dpr)
       canvas.style.width = innerWidth + 'px'
@@ -318,10 +332,18 @@
     let lastT = -1
     const pending: { u: number; v: number; r: number; f: number; scroll: boolean; click: boolean }[] = []
 
-    addEventListener('resize', resize)
+    // ponytail: debounce resize/RO — une sim page-entière coûte cher
+    let rszT = 0
+    const queueResize = () => {
+      kick()
+      window.clearTimeout(rszT)
+      rszT = window.setTimeout(resize, 200)
+    }
+    addEventListener('resize', queueResize)
     // hauteur page change (images, fonts) -> re-dimensionne simu
-    new ResizeObserver(resize).observe(document.documentElement)
+    new ResizeObserver(queueResize).observe(document.documentElement)
     addEventListener('pointerdown', (e) => {
+      kick()
       clicks.push({
         u: (e.clientX * dpr + scrollX * dpr) / texW,
         v: (texH - e.clientY * dpr - scrollY * dpr) / texH,
@@ -330,12 +352,17 @@
       })
       if (clicks.length > 8) clicks.shift()
     })
+    addEventListener('scroll', kick, { passive: true })
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) kick()
+    })
 
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.enable(gl.BLEND)
     resize()
 
     function render(now: number) {
+      raf = 0
       if (lastT < 0) lastT = now
       let dt = (now - lastT) / 1000
       lastT = now
@@ -473,9 +500,11 @@
       gl.bindTexture(gl.TEXTURE_2D, readTex)
       if (waterLoc) gl.uniform1i(waterLoc, 0)
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
-      requestAnimationFrame(render)
+      // ponytail: boucle au repos après 2.5s sans interaction — canvas garde sa dernière frame
+      const settled = now - lastActive > IDLE_MS && pending.length === 0 && !P.enabled
+      if (!settled) raf = requestAnimationFrame(render)
     }
-    requestAnimationFrame(render)
+    raf = requestAnimationFrame(render)
   }
   createGrid()
 </script>

@@ -1,38 +1,16 @@
-<canvas id="dodge-canvas" class="pointer-events-none fixed inset-0 z-0 hidden"></canvas>
-<div id="dodge-overlay" class="pointer-events-none fixed inset-0 z-0 hidden">
-  <div
-    id="dodge-card"
-    class="absolute -translate-x-1/2 -translate-y-1/2 text-center font-mono text-black"
-    style="text-shadow: -1px 0 0 #fff, 1px 0 0 #fff, 0 -1px 0 #fff, 0 1px 0 #fff;"
-  >
-    <div id="dodge-title" class="text-base font-bold">
-      score · 0
-    </div>
-    <div id="dodge-sub" class="text-xs">
-      souris pour esquiver · h: hide projects · esc quits
-    </div>
-  </div>
-</div>
+---
+import GridGameShell from './GridGameShell.astro'
+---
+
+<GridGameShell prefix="dodge" hint="souris pour esquiver · h: hide projects · esc quits" />
 
 <script>
   import { play } from '../utils/sound.ts'
+  import { createArena, DIRS8, type Arena, type ArenaBoard } from '../utils/grid-arena.ts'
 
   function createDodge() {
-    const canvas = document.getElementById('dodge-canvas') as HTMLCanvasElement | null
-    const overlay = document.getElementById('dodge-overlay')
-    const card = document.getElementById('dodge-card') as HTMLDivElement | null
-    const titleEl = document.getElementById('dodge-title')
-    const subEl = document.getElementById('dodge-sub')
-    if (!canvas || !overlay || !card || !titleEl || !subEl) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    let px = -1
-    let py = -1
-    let lastMX = -1
-    let lastMY = -1
-
-    const CSS = 60
     const THICK = 2
+    const COL_MARGIN = 8
     type Bar = {
       x: number
       y: number
@@ -43,95 +21,36 @@
       vtEvery: number
       vtAcc: number
     }
-    let active = false
-    let dead = false
-    let deathAt = 0
     let walls: Bar[] = []
-    let score = 0
     let mAcc = 0
-    let lastT = 0
-    let introAt = 0
-    const OUTRO_MS = 600
-    const COIN_END = OUTRO_MS
-    const TITLE_END = COIN_END + 600
-    const INTRO_MS = TITLE_END + OUTRO_MS
-    const BLINK_MS = 300
-    let exiting = false
-    let exitAt = 0
-    let introTimers: number[] = []
-    let dpr = 1
-    let cols = 0
-    let rows = 0
-    let originX = 0
-    let originY = 0
-    let anchorL = 0
-    let anchorT = 0
-    let parts: { x: number; y: number; dx: number; dy: number; ox: number; oy: number; sp: number; t0: number }[] = []
-    let lastBlink: boolean | null = null
-
-    function updateAnchors() {
-      const el = document.querySelector('[data-board-origin]')
-      if (!el) {
-        anchorL = 0
-        anchorT = 0
-        return
-      }
-      const r = el.getBoundingClientRect()
-      anchorL = Math.max(0, r.right)
-      anchorT = Math.max(0, r.bottom)
-    }
-
-    function metrics() {
-      dpr = window.devicePixelRatio || 1
-      canvas.width = Math.ceil(innerWidth * dpr)
-      canvas.height = Math.ceil(innerHeight * dpr)
-      canvas.style.width = innerWidth + 'px'
-      canvas.style.height = innerHeight + 'px'
-      const rect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
-      originX = (rect?.left ?? 0) + scrollX
-      originY = (rect?.top ?? 0) + scrollY
-      updateAnchors()
-    }
+    let px = -1
+    let py = -1
+    let arena: Arena | null = null
 
     const mod = (n: number, m: number) => ((n % m) + m) % m
 
-    function board() {
-      const cell = CSS * dpr
-      const offX = mod((originX - scrollX) * dpr, cell)
-      const offY = mod((originY - scrollY) * dpr, cell)
-      const x0 = offX + Math.ceil((anchorL * dpr - offX) / cell) * cell
-      const y0 = offY + Math.ceil((anchorT * dpr - offY) / cell) * cell
-      cols = Math.max(4, Math.floor((canvas.width - x0) / cell))
-      rows = Math.max(4, Math.floor((canvas.height - y0) / cell))
-      if (active && walls.length > 0) walls = walls.filter((w) => w.x + THICK > 0)
-      return { cell, x0, y0 }
-    }
-
     function spacing() {
-      return Math.max(COL_MARGIN + THICK, 28 - score * 0.2)
+      return Math.max(COL_MARGIN + THICK, 28 - (arena?.score ?? 0) * 0.2)
     }
 
     function moveMs() {
-      return Math.max(4, 35 * Math.pow(0.985, score))
+      return Math.max(4, 35 * Math.pow(0.985, arena?.score ?? 0))
     }
 
-    const COL_MARGIN = 8
-
     function spawnWall(atX?: number) {
-      const x = atX ?? cols * 5
+      if (!arena) return
+      const score = arena.score
+      const x = atX ?? arena.cols * 5
       if (walls.some((w) => Math.abs(w.x - x) < COL_MARGIN)) return
-      // paquet 1-2 barres même colonne, overlap + couloir interdits
       const n = score > 2 && Math.random() < 0.55 ? 2 + Math.floor(Math.random() * 2) : 1
-      const total = rows * 5
+      const total = arena.rows * 5
       const placed: { y: number; len: number }[] = []
       for (let k = 0; k < n; k++) {
         const h = 10 + Math.floor(Math.random() * 12)
         let y = -1
         for (let t = 0; t < 24; t++) {
           const c = Math.floor(Math.random() * Math.max(1, total - h + 1))
-          // même colonne: ni overlap ni proximité < 6 subs
           const clash = placed.some((p) => c < p.y + p.len + 6 && c + h + 6 > p.y)
-          // colonnes voisines: overlap vertical interdit
           const near = walls.some((w) => Math.abs(w.x - x) < COL_MARGIN + THICK && c < w.y + w.len && c + h > w.y)
           if (clash || near) continue
           y = c
@@ -141,97 +60,26 @@
         placed.push({ y, len: h })
         const vert = Math.random() < 0.6 && total - h > 10
         const range = vert ? 4 + Math.floor(Math.random() * 8) : 0
-        const minY = vert ? Math.max(0, y - range) : y
-        const maxY = vert ? Math.min(total, y + h + range) : y + h
         walls.push({
           x,
           y,
           len: h,
           vy: vert ? (Math.random() < 0.5 ? 1 : -1) : 0,
-          minY,
-          maxY,
+          minY: vert ? Math.max(0, y - range) : y,
+          maxY: vert ? Math.min(total, y + h + range) : y + h,
           vtEvery: 2 + Math.floor(Math.random() * 3),
           vtAcc: 0,
         })
       }
     }
 
-    function start() {
-      const snake = document.getElementById('snake-canvas')
-      if (snake && !snake.classList.contains('hidden')) return
-      metrics()
-      board()
-      walls = []
-      for (let i = 0; i < 3; i++) spawnWall(cols * 5 + i * spacing())
-      score = 0
-      mAcc = 0
-      lastT = 0
-      dead = false
-      exiting = false
-      parts = []
-      active = true
-      introTimers.forEach(clearTimeout)
-      introTimers = []
-      const jingle = (ms: number, fn: () => void) => introTimers.push(window.setTimeout(fn, ms))
-      introAt = performance.now()
-      lastBlink = null
-      canvas.classList.remove('hidden')
-      overlay.classList.remove('hidden')
-      lastMX = -1
-      lastMY = -1
-      card.style.opacity = '0'
-      titleEl.textContent = 'score · 0'
-      subEl.textContent = 'souris pour esquiver · h: hide projects · esc quits'
-      play('ripple', 0.9)
-      jingle(TITLE_END, () => play('click', 1.8))
-      jingle(TITLE_END, () => play('ripple', 1.2))
-      jingle(INTRO_MS, () => play('nav'))
-    }
-
-    function skipIntro() {
-      if (active && performance.now() - introAt < INTRO_MS) {
-        introTimers.forEach(clearTimeout)
-        introTimers = []
-        introAt = performance.now() - INTRO_MS
-        play('nav')
-      }
-    }
-
-    function stop() {
-      if (exiting) return
-      exiting = true
-      exitAt = performance.now()
-      card.style.opacity = '0'
-      introTimers.forEach(clearTimeout)
-      introTimers = []
-      parts = []
-      play('close')
-      play('click', 1.4)
-    }
-
-    function finishStop() {
-      active = false
-      exiting = false
-      introTimers.forEach(clearTimeout)
-      introTimers = []
-      walls = []
-      card.style.opacity = '1'
-      document.querySelectorAll('[data-card]').forEach((el) => el.classList.remove('invisible'))
-      canvas.classList.add('hidden')
-      overlay.classList.add('hidden')
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-    }
-
-    function toggleProjects() {
-      document.querySelectorAll('[data-card]').forEach((el) => el.classList.toggle('invisible'))
-    }
-
     function moveStep() {
+      if (!arena) return
       for (const w of walls) {
         w.x -= 1
         if (w.vy !== 0) {
           w.vtAcc++
-          if (w.vtAcc >= Math.max(1, w.vtEvery * Math.pow(0.99, score))) {
+          if (w.vtAcc >= Math.max(1, w.vtEvery * Math.pow(0.99, arena.score))) {
             w.vtAcc = 0
             w.y += w.vy
             if (w.y <= w.minY) {
@@ -244,9 +92,9 @@
           }
         }
       }
-      if (walls.length === 0 || walls[walls.length - 1].x <= cols * 5 - spacing()) {
+      if (walls.length === 0 || walls[walls.length - 1].x <= arena.cols * 5 - spacing()) {
         spawnWall()
-        if (score > 3 && Math.random() < 0.5) spawnWall(cols * 5 + Math.floor(spacing() / 2))
+        if (arena.score > 3 && Math.random() < 0.5) spawnWall(arena.cols * 5 + Math.floor(spacing() / 2))
       }
       const passedX = new Set<number>()
       walls = walls.filter((w) => {
@@ -257,307 +105,103 @@
         return true
       })
       if (passedX.size > 0) {
-        score += passedX.size
-        titleEl.textContent = `score · ${score}`
-        titleEl.animate([{ scale: '1' }, { scale: '1.6' }, { scale: '0.9' }, { scale: '1.15' }, { scale: '1' }], {
-          duration: 360,
-          easing: 'steps(5, jump-none)',
-        })
-        play('click', Math.min(2, 1.1 + score * 0.05))
+        const s = arena.score + passedX.size
+        arena.setScore(s)
+        arena.ui.title.animate(
+          [{ scale: '1' }, { scale: '1.6' }, { scale: '0.9' }, { scale: '1.15' }, { scale: '1' }],
+          { duration: 360, easing: 'steps(5, jump-none)' },
+        )
+        play('click', Math.min(2, 1.1 + s * 0.05))
       }
     }
 
     function collide() {
-      if (px < 0) return false
-      const { cell, x0, y0 } = board()
-      const sub = cell / 5
-      const sx = (px * dpr - x0) / sub
-      const sy = (py * dpr - y0) / sub
-      if (sx < 0 || sy < 0 || sx >= cols * 5 || sy >= rows * 5) return true
+      if (!arena || px < 0) return false
+      const { sx, sy } = arena.toSub(px, py)
+      if (sx < 0 || sy < 0 || sx >= arena.cols * 5 || sy >= arena.rows * 5) return true
       return walls.some((w) => sx >= w.x && sx < w.x + THICK && sy >= w.y && sy < w.y + w.len)
     }
 
     function die(now: number) {
-      dead = true
-      deathAt = now
-      const { cell, x0, y0 } = board()
-      const sub = cell / 5
-      const sx = (px * dpr - x0) / sub
-      const sy = (py * dpr - y0) / sub
+      if (!arena) return
+      const { sx, sy } = arena.toSub(px, py)
       const cx = Math.floor(sx / 5)
       const cy = Math.floor(sy / 5)
-      const dirs = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-        [1, 1],
-        [1, -1],
-        [-1, 1],
-        [-1, -1],
-      ]
       for (let i = 0; i < 16; i++) {
-        const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)]
-        parts.push({
-          x: cx,
-          y: cy,
-          dx,
-          dy,
-          ox: mod(Math.floor(sx), 5),
-          oy: mod(Math.floor(sy), 5),
-          sp: 1,
-          t0: now,
-        })
+        const d = DIRS8[Math.floor(Math.random() * DIRS8.length)]
+        arena.spawn(cx, cy, d[0], d[1], mod(Math.floor(sx), 5), mod(Math.floor(sy), 5), now)
       }
-      titleEl.textContent = `game over · ${score}`
-      subEl.textContent = 'click / space to replay · esc to quit'
-      play('close')
+      arena.gameOver(now)
+      arena.ui.sub.textContent = 'click / space to replay · esc to quit'
     }
 
-    const FONT: Record<string, string[]> = {
-      D: ['XXXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'XXXX.'],
-      O: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
-      G: ['.XXXX', 'X....', 'X....', 'X.XXX', 'X...X', 'X...X', '.XXX.'],
-      E: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'XXXXX'],
-    }
-
-    function drawTitle(revealU: number, cell: number, x0: number, y0: number, hideU = -Infinity) {
-      const sub = cell / 5
-      const word = 'DODGE'
-      const scale = Math.max(1, Math.floor(Math.min((cols * 5 * 0.85) / 29, (rows * 5 * 0.5) / 9)))
-      const tx0 = Math.round((cols * 5 - 29 * scale) / 2)
-      const ty0 = Math.round((rows * 5 - 7 * scale) / 2)
-      for (let gi = 0; gi < word.length; gi++) {
-        const g = FONT[word[gi]]
-        for (let r = 0; r < 7; r++) {
-          for (let c = 0; c < 5; c++) {
-            if (g[r][c] !== 'X') continue
-            for (let py = 0; py < scale; py++) {
-              for (let px = 0; px < scale; px++) {
-                const sx = tx0 + (gi * 6 + c) * scale + px
-                const sy = ty0 + r * scale + py
-                if (sx + sy > revealU || sx + sy <= hideU) continue
-                ctx.fillRect(x0 + sx * sub, y0 + sy * sub, sub + 1, sub + 1)
-              }
-            }
-          }
-        }
-      }
-    }
-
-    function drawWalls(cell: number, x0: number, y0: number, now: number, revealU = Infinity, hideU = -Infinity) {
-      const sub = cell / 5
-      ctx.fillStyle = '#000'
+    function renderEntities(b: ArenaBoard, _now: number, revealU: number, hideU: number) {
+      const { ctx, x0, y0, sub } = b
       const sweep = revealU !== Infinity || hideU !== -Infinity
       for (const w of walls) {
-        if (!sweep) {
-          for (let i = 0; i < THICK; i++) {
-            for (let j = 0; j < w.len; j++) {
-              ctx.fillRect(x0 + (w.x + i) * sub, y0 + (w.y + j) * sub, sub + 1, sub + 1)
-            }
-          }
-          continue
-        }
         for (let i = 0; i < THICK; i++) {
           for (let j = 0; j < w.len; j++) {
             const sx = w.x + i
             const gy = w.y + j
-            if (sx + gy > revealU || sx + gy <= hideU) continue
+            if (sweep && (sx + gy > revealU || sx + gy <= hideU)) continue
             ctx.fillRect(x0 + sx * sub, y0 + gy * sub, sub + 1, sub + 1)
           }
         }
       }
-      parts = parts.filter((p) => now - p.t0 < 240)
-      for (const p of parts) {
-        const stepI = Math.floor((now - p.t0) / 40)
-        const sx = p.x * 5 + p.ox + p.dx * stepI * p.sp
-        const sy = p.y * 5 + p.oy + p.dy * stepI * p.sp
-        ctx.fillRect(x0 + sx * sub, y0 + sy * sub, sub + 1, sub + 1)
-      }
     }
 
-    function drawIntro(now: number, el: number, cell: number, x0: number, y0: number) {
-      const bw = cols * cell
-      const bh = rows * cell
-
-      ctx.fillStyle = '#000'
-      ctx.strokeStyle = '#000'
-      ctx.lineWidth = Math.max(1, Math.round(dpr))
-      ctx.strokeRect(x0, y0, bw, bh)
-
-      if (el < COIN_END) {
-        const sub = cell / 5
-        const span = cols * 5 + rows * 5 + 12
-        const jumps = 14
-        const f = ((Math.floor(el / (COIN_END / jumps)) + 1) / (jumps + 1)) * span
-        for (let gy = 0; gy < rows * 5; gy++) {
-          for (let gx = 0; gx < cols * 5; gx++) {
-            const dd = gx + gy - f
-            if (dd <= 0 && dd > -12) ctx.fillRect(x0 + gx * sub, y0 + gy * sub, sub + 1, sub + 1)
-          }
+    arena = createArena({
+      prefix: 'dodge',
+      word: 'dodge',
+      hintIdle: 'souris pour esquiver · h: hide projects · esc quits',
+      hintDead: 'click / space to replay · esc to quit',
+      canStart() {
+        const snake = document.getElementById('snake-canvas')
+        return !snake || snake.classList.contains('hidden')
+      },
+      reset() {
+        if (!arena) return
+        walls = []
+        for (let i = 0; i < 3; i++) spawnWall(arena.cols * 5 + i * spacing())
+        mAcc = 0
+      },
+      cleanup() {
+        walls = []
+      },
+      wrap() {
+        if (!arena) return
+        walls = walls.filter((w) => w.x + THICK > 0)
+      },
+      simulate(now, dtMs) {
+        if (!arena) return
+        mAcc += dtMs
+        const step = moveMs()
+        let guard = 0
+        while (mAcc >= step && guard < 8 && !arena.dead) {
+          mAcc -= step
+          guard++
+          moveStep()
         }
-        const onSweep = Math.floor(el / BLINK_MS) % 2 === 0
-        if (onSweep && lastBlink !== true) play('click', 1.4)
-        lastBlink = onSweep
-        if (onSweep) drawTitle(f - 12, cell, x0, y0)
-      } else if (el < TITLE_END) {
-        const on = Math.floor(el / BLINK_MS) % 2 === 0
-        if (on && lastBlink !== true) play('click', 1.4)
-        lastBlink = on
-        if (on) drawTitle(Infinity, cell, x0, y0)
-      } else {
-        const sub = cell / 5
-        const span = cols * 5 + rows * 5 + 12
-        const jumps = 14
-        const outDur = INTRO_MS - TITLE_END
-        const f = ((Math.floor((el - TITLE_END) / (outDur / jumps)) + 1) / (jumps + 1)) * span
-        drawWalls(cell, x0, y0, now, f - 12)
-        for (let gy = 0; gy < rows * 5; gy++) {
-          for (let gx = 0; gx < cols * 5; gx++) {
-            const dd = gx + gy - f
-            if (dd <= 0 && dd > -12) ctx.fillRect(x0 + gx * sub, y0 + gy * sub, sub + 1, sub + 1)
-          }
-        }
-        if (Math.floor(el / BLINK_MS) % 2 === 0) drawTitle(Infinity, cell, x0, y0, f - 12)
-      }
-    }
-
-    function drawOutro(now: number, cell: number, x0: number, y0: number) {
-      const sub = cell / 5
-      const span = cols * 5 + rows * 5 + 12
-      const jumps = 14
-      const el = now - exitAt
-      const f = ((Math.floor(el / (OUTRO_MS / jumps)) + 1) / (jumps + 1)) * span
-      drawWalls(cell, x0, y0, now, Infinity, f - 12)
-      ctx.fillStyle = '#000'
-      for (let gy = 0; gy < rows * 5; gy++) {
-        for (let gx = 0; gx < cols * 5; gx++) {
-          const dd = gx + gy - f
-          if (dd <= 0 && dd > -12) ctx.fillRect(x0 + gx * sub, y0 + gy * sub, sub + 1, sub + 1)
-        }
-      }
-    }
-
-    function draw(now: number) {
-      const { cell, x0, y0 } = board()
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.save()
-      if (dead && now - deathAt < 500) {
-        const age = now - deathAt
-        const amp = age < 125 ? 3 : age < 250 ? 2 : age < 375 ? 1 : 0
-        const sub = cell / 5
-        const jx = [0, 2, -2, 1, -1, 0][Math.floor(age / 80) % 6] ?? 0
-        const jy = [0, -1, 2, -2, 1, 0][Math.floor(age / 80) % 6] ?? 0
-        ctx.translate(jx * amp * sub * 0.5, jy * amp * sub * 0.5)
-      }
-      const lw = Math.max(1, Math.round(dpr))
-      ctx.strokeStyle = '#000'
-      ctx.lineWidth = lw
-      const el = now - introAt
-      const booting = el < INTRO_MS
-      ctx.strokeRect(x0, y0, cols * cell, rows * cell)
-      if (exiting) {
-        drawOutro(now, cell, x0, y0)
-        ctx.restore()
-        return
-      }
-      if (booting) {
-        drawIntro(now, el, cell, x0, y0)
-        ctx.restore()
-        return
-      }
-      card.style.opacity = '1'
-      const flashing = dead && now - deathAt < 1200 && Math.floor((now - deathAt) / 200) % 2 === 0
-      if (!flashing) drawWalls(cell, x0, y0, now, Infinity)
-      const mx = x0 + (cols * cell) / 2
-      const my = y0 + (rows * cell) / 2
-      if (Math.abs(mx - lastMX) > 1 || Math.abs(my - lastMY) > 1) {
-        lastMX = mx
-        lastMY = my
-        card.style.left = `${mx / dpr}px`
-        card.style.top = `${my / dpr}px`
-      }
-      ctx.restore()
-    }
-
-    function loop(now: number) {
-      if (active) {
-        if (exiting && now - exitAt > OUTRO_MS) finishStop()
-        else {
-          if (lastT <= 0) lastT = now
-          let dt = (now - lastT) / 1000
-          lastT = now
-          if (!(dt > 0)) dt = 0
-          if (dt > 0.1) dt = 0.1
-          if (!dead && !exiting && now - introAt > TITLE_END) {
-            mAcc += dt * 1000
-            const step = moveMs()
-            let guard = 0
-            while (mAcc >= step && guard < 8 && !dead) {
-              mAcc -= step
-              guard++
-              moveStep()
-            }
-            if (mAcc > step * 8) mAcc = step * 8
-            if (!dead && collide()) die(now)
-          }
-          draw(now)
-        }
-      }
-      requestAnimationFrame(loop)
-    }
-
-    let buf = ''
-    addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        buf = ''
-        if (active) stop()
-        return
-      }
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
-        return
-      if (!active) {
-        const k = e.key.toLowerCase()
-        if (/^[a-z]$/.test(k)) {
-          buf = (buf + k).slice(-5)
-          if (buf === 'dodge') {
-            buf = ''
-            start()
-          }
-        }
-        return
-      }
-      const k = e.key.toLowerCase()
-      if (k === 'h') toggleProjects()
-      else if (k === ' ') {
-        skipIntro()
-        if (dead) start()
-      } else return
-      e.preventDefault()
+        if (mAcc > step * 8) mAcc = step * 8
+        if (!arena.dead && collide()) die(now)
+      },
+      renderEntities,
     })
+    if (!arena) return
+    const game: Arena = arena
 
     addEventListener('pointermove', (e) => {
       px = e.clientX
       py = e.clientY
-      if (active) skipIntro()
+      if (game.active) game.skipIntro()
     })
     addEventListener('pointerdown', () => {
-      if (active && dead) start()
+      if (game.active && game.dead) game.restart()
     })
     document.addEventListener('mouseleave', () => {
       px = -1
       py = -1
     })
-
-    addEventListener('resize', () => {
-      metrics()
-    })
-
-    addEventListener('scroll', () => updateAnchors(), { passive: true })
-
-    console.log('%c▪▫ whisper "dodge" ▪▫', 'font-weight:bold')
-    requestAnimationFrame(loop)
   }
   createDodge()
 </script>

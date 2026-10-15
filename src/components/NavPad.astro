@@ -23,12 +23,12 @@
         </svg>
       </button>
     </div>
-    <div class="flex">
+    <div class="flex -space-x-px">
       <button
         type="button"
         data-pad="left"
         aria-label="Gauche (Q ou flèche gauche)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-r-0 border-gray-200 text-black"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -62,7 +62,7 @@
         type="button"
         data-pad="right"
         aria-label="Droite (D ou flèche droite)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-l-0 border-gray-200 text-black"
+        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -169,7 +169,8 @@
     const t = document.activeElement as HTMLElement | null
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
       return true
-    if (!document.getElementById('snake-canvas')?.classList.contains('hidden')) return true
+    const gameOn = (id: string) => !document.getElementById(id)?.classList.contains('hidden')
+    if (gameOn('snake-canvas') || gameOn('dodge-canvas')) return true
     return false
   }
 

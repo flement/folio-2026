@@ -1,0 +1,189 @@
+<div
+  id="type-echo"
+  class="pointer-events-none fixed bottom-6 left-1/2 z-20 hidden -translate-x-1/2 font-mono text-black"
+  style="text-shadow: -1px 0 0 #fff, 1px 0 0 #fff, 0 -1px 0 #fff, 0 1px 0 #fff;"
+>
+  <div id="type-echo-inner" class="text-sm font-bold tracking-widest">
+    <span>&gt;</span>
+    <span id="type-echo-buf"></span>
+    <span id="type-echo-cursor" class="ml-1 inline-block h-[1em] w-[0.6em] translate-y-[0.15em] bg-black"></span>
+  </div>
+</div>
+
+<style>
+  #type-echo-cursor {
+    animation: echo-blink 0.6s steps(1, jump-none) infinite;
+  }
+  #type-echo[data-lvl='1'] #type-echo-inner {
+    opacity: 0.75;
+  }
+  #type-echo[data-lvl='2'] #type-echo-inner {
+    scale: 1.15;
+    opacity: 0.9;
+  }
+  #type-echo[data-lvl='3'] #type-echo-inner {
+    scale: 1.3;
+    animation: echo-shake 0.3s steps(2, jump-none) infinite;
+  }
+  #type-echo[data-lvl='4'] #type-echo-inner {
+    scale: 1.45;
+    background: #000;
+    color: #fff;
+    text-shadow: none;
+    padding: 2px 8px;
+    animation: echo-shake 0.2s steps(2, jump-none) infinite;
+  }
+  #type-echo[data-lvl='4'] #type-echo-cursor {
+    background: #fff;
+    animation-duration: 0.3s;
+  }
+  #type-echo[data-lvl='5'] #type-echo-inner {
+    scale: 1.6;
+    background: #000;
+    color: #fff;
+    text-shadow: none;
+    padding: 2px 8px;
+    animation:
+      echo-shake 0.15s steps(2, jump-none) infinite,
+      echo-flash 0.3s steps(1, jump-none) infinite;
+  }
+  #type-echo[data-lvl='5'] #type-echo-cursor {
+    background: #fff;
+    animation-duration: 0.2s;
+  }
+  #type-echo.miss #type-echo-inner {
+    animation: echo-miss 0.2s steps(2, jump-none);
+    opacity: 0.4;
+  }
+  @keyframes echo-blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes echo-flash {
+    0%,
+    49% {
+      background: #000;
+      color: #fff;
+    }
+    50%,
+    100% {
+      background: #fff;
+      color: #000;
+    }
+  }
+  @keyframes echo-shake {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: 2px -1px;
+    }
+    50% {
+      translate: -2px 1px;
+    }
+    75% {
+      translate: 1px 1px;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes echo-miss {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -3px 0;
+    }
+    50% {
+      translate: 3px 0;
+    }
+    75% {
+      translate: -2px 0;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+</style>
+
+<script>
+  import { play } from '../utils/sound.ts'
+
+  function createEcho() {
+    const box = document.getElementById('type-echo')
+    const bufEl = document.getElementById('type-echo-buf')
+    const inner = document.getElementById('type-echo-inner')
+    if (!box || !bufEl || !inner) return
+    const TARGETS = ['snake', 'dodge']
+    let buf = ''
+    let hideT = 0
+
+    function gameActive() {
+      const s = document.getElementById('snake-canvas')
+      const d = document.getElementById('dodge-canvas')
+      const sOn = !!s && !s.classList.contains('hidden')
+      const dOn = !!d && !d.classList.contains('hidden')
+      return sOn || dOn
+    }
+
+    function hide() {
+      buf = ''
+      box.classList.add('hidden')
+      box.removeAttribute('data-lvl')
+    }
+
+    function showMiss() {
+      box.classList.remove('miss')
+      void inner.offsetWidth
+      box.classList.add('miss')
+      play('close', 0.7, 0.5)
+      window.clearTimeout(hideT)
+      hideT = window.setTimeout(() => {
+        box.classList.remove('miss')
+        hide()
+      }, 220)
+    }
+
+    addEventListener('keydown', (e) => {
+      if (e.repeat) return
+      if (e.key === 'Escape') {
+        hide()
+        return
+      }
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
+        return
+      if (gameActive()) {
+        if (buf) hide()
+        return
+      }
+      const k = e.key.toLowerCase()
+      if (!/^[a-z]$/.test(k)) return
+      const prevOk = buf.length > 0 && TARGETS.some((w) => w.startsWith(buf))
+      const next = (buf + k).slice(-5)
+      const ok = TARGETS.some((w) => w.startsWith(next))
+      if (ok) {
+        buf = next
+        bufEl.textContent = buf
+        box.dataset.lvl = String(buf.length)
+        box.classList.remove('hidden')
+        box.classList.remove('miss')
+        play('click', 1 + buf.length * 0.2, 0.7)
+        window.clearTimeout(hideT)
+        hideT = window.setTimeout(hide, 1000)
+      } else if (prevOk) {
+        showMiss()
+      } else {
+        buf = ''
+      }
+    })
+  }
+  createEcho()
+</script>

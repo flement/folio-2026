@@ -84,7 +84,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   </div>
   {gallery.length > 0 && (
     <div
-      class="ease-out-expo -mb-2 grid grid-rows-[0fr] transition-all duration-1000 group-aria-expanded:mb-0 group-aria-expanded:grid-rows-[1fr]"
+      class="ease-out-expo -mb-2 grid grid-rows-[0fr] transition-[grid-template-rows,margin-bottom] duration-1000 group-aria-expanded:mb-0 group-aria-expanded:grid-rows-[1fr]"
       data-gallery
     >
       <div class="min-h-0 overflow-hidden">

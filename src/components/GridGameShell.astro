@@ -1,0 +1,23 @@
+---
+interface Props {
+  prefix: string
+  hint: string
+}
+const { prefix, hint } = Astro.props
+---
+
+<canvas id={`${prefix}-canvas`} class="pointer-events-none fixed inset-0 z-0 hidden"></canvas>
+<div id={`${prefix}-overlay`} class="pointer-events-none fixed inset-0 z-0 hidden">
+  <div
+    id={`${prefix}-card`}
+    class="absolute -translate-x-1/2 -translate-y-1/2 text-center font-mono text-black"
+    style="text-shadow: -1px 0 0 #fff, 1px 0 0 #fff, 0 -1px 0 #fff, 0 1px 0 #fff;"
+  >
+    <div id={`${prefix}-title`} class="text-base font-bold">
+      score · 0
+    </div>
+    <div id={`${prefix}-sub`} class="text-xs">
+      {hint}
+    </div>
+  </div>
+</div>
