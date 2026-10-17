@@ -119,7 +119,6 @@
         vec2 hoverSub = floor((mouse - hoverCell * cellSize) / subSize);
         vec2 fragSub = floor(cellPos / subSize);
         float hover = (all(greaterThanEqual(mouse, vec2(0.0))) && all(equal(cellId, hoverCell)) && all(equal(fragSub, hoverSub))) ? 1.0 : 0.0;
-        // eau attachée à la page: simu dimensionnée à la page, pas de wrap, pas de couture
         vec2 wUv = vec2((gl_FragCoord.x + scroll.x) / texPx.x, 1.0 - ((res.y - gl_FragCoord.y) + scroll.y) / texPx.y);
         float h = texture2D(water, wUv).r * 2.0 - 1.0;
         float rippleA = step(wThresh, abs(h));
@@ -304,7 +303,6 @@
       originX = (gridRect?.left ?? 0) + scrollX
       originY = (gridRect?.top ?? 0) + scrollY
       subPx = (120 * dpr) / 10
-      // simu à l'échelle de la page entière: coords page toujours dans [0,1], aucun wrap
       const pageW = Math.max(innerWidth, document.documentElement.scrollWidth || 0) * dpr
       const pageH = Math.max(innerHeight, document.documentElement.scrollHeight || 0) * dpr
       W = Math.min(1024, Math.max(8, Math.ceil(pageW / subPx)))
@@ -332,7 +330,6 @@
     let lastT = -1
     const pending: { u: number; v: number; r: number; f: number; scroll: boolean; click: boolean }[] = []
 
-    // ponytail: debounce resize/RO — une sim page-entière coûte cher
     let rszT = 0
     const queueResize = () => {
       kick()
@@ -340,7 +337,6 @@
       rszT = window.setTimeout(resize, 200)
     }
     addEventListener('resize', queueResize)
-    // hauteur page change (images, fonts) -> re-dimensionne simu
     new ResizeObserver(queueResize).observe(document.documentElement)
     addEventListener('pointerdown', (e) => {
       kick()
@@ -375,7 +371,6 @@
       if (client.x >= 0 && W > 0) {
         const cx = client.x * dpr
         const cy = client.y * dpr
-        // grid-relative pos: moves on scroll even when cursor static
         const gx = cx + scrollX * dpr - originX * dpr
         const gy = cy + scrollY * dpr - originY * dpr
         mouse.x = gx
@@ -392,7 +387,6 @@
         const gdx = gx - lastGX
         const gdy = gy - lastGY
         if (sdist > subPx * 0.5) {
-          // mousemove classique, inchangé: gouttes rondes interpolées
           const steps = Math.min(6, Math.ceil(sdist / (subPx * 0.75)))
           for (let s = 1; s <= steps; s++) {
             const ix = lastCX + (dx * s) / steps
@@ -415,7 +409,6 @@
           const pan = cx / canvas.width
           play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
         } else {
-          // scroll seul: même rendu que la souris (gouttes rondes), déplacement grille sans atténuation
           const tdist = Math.hypot(gdx, gdy)
           if (tdist > subPx * 0.5) {
             const steps = Math.min(6, Math.ceil(tdist / (subPx * 0.75)))
@@ -500,7 +493,6 @@
       gl.bindTexture(gl.TEXTURE_2D, readTex)
       if (waterLoc) gl.uniform1i(waterLoc, 0)
       drawBufferInfo(gl, bufferInfo, gl.TRIANGLE_STRIP)
-      // ponytail: boucle au repos après 2.5s sans interaction — canvas garde sa dernière frame
       const settled = now - lastActive > IDLE_MS && pending.length === 0 && !P.enabled
       if (!settled) raf = requestAnimationFrame(render)
     }

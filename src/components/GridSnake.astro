@@ -46,7 +46,7 @@ import GridGameShell from './GridGameShell.astro'
       dir = queued
       const head = { x: mod(snake[0].x + dir.x, arena.cols), y: mod(snake[0].y + dir.y, arena.rows) }
       const eats = head.x === food.x && head.y === food.y
-      const body = eats ? snake : snake.slice(0, -1) // tail vacates unless eating
+      const body = eats ? snake : snake.slice(0, -1)
       if (body.some((s) => s.x === head.x && s.y === head.y)) {
         for (const s of snake) burst(s.x, s.y, 1, now)
         arena.gameOver(now)

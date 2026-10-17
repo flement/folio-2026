@@ -92,8 +92,6 @@ body.gui-hover #coords {
   }
 }
 
-/* Pixelated grayscale: JS paints blocky canvas over each media;
-   hover fades canvas to reveal original. Grayscale filter stays no-JS fallback. */
 .media-dither > img,
 .media-dither > video,
 .media-dither canvas {

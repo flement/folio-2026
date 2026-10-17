@@ -1,6 +1,5 @@
 type SfxName = 'hover' | 'open' | 'close' | 'nav' | 'click' | 'splash' | 'ripple'
 
-// shortcut: synthèse WebAudio, upgrade quand sons perso voulus -> déposer fichiers dans public/sfx et mapper ici
 const custom: Partial<Record<SfxName, string>> = {}
 
 const buffers = new Map<string, AudioBuffer>()

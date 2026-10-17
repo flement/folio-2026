@@ -30,7 +30,6 @@ function onLeave() {
 
 function tick(now: number) {
   raf = 0
-  // ponytail: exp smoothing normalized to 60fps — same feel at 30/120fps
   const f = 1 - Math.pow(0.65, Math.min(50, now - (lastT || now)) / 16.7)
   lastT = now
   if (target.x >= 0) {
@@ -38,7 +37,6 @@ function tick(now: number) {
     smooth.y += (target.y - smooth.y) * f
   }
   listeners.forEach((fn) => fn(smooth.x, smooth.y, target.x, target.y))
-  // ponytail: stop quand souris posée — 0 frame idle au lieu de 60/s
   const settled = target.x < 0 || (Math.abs(target.x - smooth.x) < 0.2 && Math.abs(target.y - smooth.y) < 0.2)
   if (!settled) raf = requestAnimationFrame(tick)
 }

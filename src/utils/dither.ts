@@ -1,11 +1,8 @@
-// Ordered Bayer dithering for project medias: canvas shown by default, original on hover.
-// Falls back to the CSS .media-dither effect when canvas pixels are unreadable (CORS).
 const BAYER8 = [
   0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54,
   22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29,
   53, 21,
 ]
-// Dither at ~2x display height (medias show at h-28) so the dot pitch reads 1:1 on screen.
 const TARGET_H = 224
 const VIDEO_FPS = 15
 
@@ -78,7 +75,6 @@ export function ditherMedia(wrap: HTMLElement) {
     if (!raf && media instanceof HTMLVideoElement && !reduceMotion()) raf = requestAnimationFrame(drawVideo)
   }
 
-  // Returns true once the canvas has taken over (or was already active).
   const process = (): boolean => {
     if (canvas) return true
     const [sw, sh] =
@@ -98,7 +94,6 @@ export function ditherMedia(wrap: HTMLElement) {
     try {
       ditherFrame(media, sw, sh, cx)
     } catch {
-      // Tainted canvas (CORS): keep the CSS fallback.
       io.disconnect()
       return false
     }

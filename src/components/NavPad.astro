@@ -1,14 +1,14 @@
 ---
 ---
 
-<div class="flex items-center gap-2 pr-8" role="group" aria-label="Naviguer dans la grille">
-  <span class="text-xs">ZQSD / flèches</span>
+<div class="flex items-center gap-2 pr-8" role="group" aria-label="Navigate the grid">
+  <span class="text-xs" data-keys-label>WASD / arrows</span>
   <div class="inline-flex flex-col">
     <div class="flex justify-center">
       <button
         type="button"
         data-pad="up"
-        aria-label="Haut (Z ou flèche haut)"
+        aria-label="Up (W or up arrow)"
         class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-b-0 border-gray-200 text-black"
       >
         <svg
@@ -27,7 +27,7 @@
       <button
         type="button"
         data-pad="left"
-        aria-label="Gauche (Q ou flèche gauche)"
+        aria-label="Left (A or left arrow)"
         class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
       >
         <svg
@@ -44,7 +44,7 @@
       <button
         type="button"
         data-pad="down"
-        aria-label="Bas (S ou flèche bas)"
+        aria-label="Down (S or down arrow)"
         class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
       >
         <svg
@@ -61,7 +61,7 @@
       <button
         type="button"
         data-pad="right"
-        aria-label="Droite (D ou flèche droite)"
+        aria-label="Right (D or right arrow)"
         class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
       >
         <svg
@@ -164,6 +164,23 @@
           : k === 'arrowright' || k === 'd'
             ? 'right'
             : null
+
+  const keysLabel = document.querySelector('[data-keys-label]')
+  const syncLabels = (azerty: boolean) => {
+    if (keysLabel) keysLabel.textContent = azerty ? 'ZQSD / arrows' : 'WASD / arrows'
+    btnOf.get('up')?.setAttribute('aria-label', azerty ? 'Up (Z or up arrow)' : 'Up (W or up arrow)')
+    btnOf.get('left')?.setAttribute('aria-label', azerty ? 'Left (Q or left arrow)' : 'Left (A or left arrow)')
+  }
+  const detectAzerty = async () => {
+    try {
+      const map = await navigator.keyboard?.getLayoutMap?.()
+      const w = map?.get('KeyW')
+      const a = map?.get('KeyA')
+      if (w || a) return w === 'z' || a === 'q'
+    } catch {}
+    return (navigator.language || '').toLowerCase().startsWith('fr')
+  }
+  detectAzerty().then(syncLabels)
 
   const guard = () => {
     const t = document.activeElement as HTMLElement | null
