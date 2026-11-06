@@ -3,19 +3,19 @@ interface Props {
   types?: string[]
 }
 
-const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
+const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
 ---
 
 <fieldset data-type-filter class="flex flex-col gap-1">
-  <legend class="">Type</legend>
+  <legend class="">type</legend>
   <div class="relative flex flex-wrap -space-x-px" data-type-track>
     <span aria-hidden="true" data-type-frame></span>
-    <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black uppercase">
+    <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black lowercase">
       <input type="radio" name="project-type" value="" checked data-type-toggle class="sr-only" />
-      All
+      all
     </label>
     {types.map((type) => (
-      <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black uppercase">
+      <label class="cursor-pointer border border-gray-200 bg-white px-2 py-1 text-xs text-black lowercase">
         <input type="radio" name="project-type" value={type} data-type-toggle class="sr-only" />
         {type}
       </label>

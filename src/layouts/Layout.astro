@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import BootLogin from '../components/BootLogin.astro'
 import MouseCursor from '../components/MouseCursor.astro'
 import Grid from '../components/Grid.astro'
 import GridSnake from '../components/GridSnake.astro'
@@ -26,6 +27,7 @@ const siteSettings = await reader.singletons.settings.read()
     <Font cssVariable="--font-space-grotesk" />
   </head>
   <body class="inline-block">
+    <BootLogin />
     <div class="relative z-10">
       <slot />
     </div>

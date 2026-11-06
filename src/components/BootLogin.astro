@@ -1,0 +1,61 @@
+---
+---
+
+<div id="boot-login" class="fixed inset-0 z-[200] bg-white" hidden aria-hidden="true">
+  <canvas id="boot-dissolve" class="absolute inset-0 h-full w-full" style="image-rendering: pixelated"></canvas>
+</div>
+
+<script is:inline>
+  ;(() => {
+    const boot = document.getElementById('boot-login')
+    if (!boot || matchMedia('(prefers-reduced-motion: reduce)').matches) return boot.remove()
+    boot.hidden = false
+  })()
+</script>
+
+<script>
+  import { BAYER8 } from '../utils/dither.ts'
+
+  const boot = document.getElementById('boot-login')
+  if (boot && !boot.hidden) run(boot)
+
+  async function run(boot: HTMLElement) {
+    const size = 8
+    const canvas = document.getElementById('boot-dissolve') as HTMLCanvasElement
+    const cols = Math.ceil(innerWidth / size)
+    const rows = Math.ceil(innerHeight / size)
+    canvas.width = cols
+    canvas.height = rows
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return boot.remove()
+
+    const ac = new AbortController()
+    const stop = () => {
+      ac.abort()
+      boot.remove()
+    }
+    addEventListener('pointerdown', stop, { signal: ac.signal })
+    addEventListener('keydown', stop, { signal: ac.signal })
+
+    boot.style.background = 'transparent'
+    for (let step = 1; step <= 6; step++) {
+      if (!boot.isConnected) return
+      ctx.clearRect(0, 0, cols, rows)
+      ctx.fillStyle = '#fff'
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if ((BAYER8[((y & 7) << 3) | (x & 7)] + 0.5) / 64 > step / 6) ctx.fillRect(x, y, 1, 1)
+        }
+      }
+      if (step < 6) await new Promise((r) => setTimeout(r, 60))
+    }
+    stop()
+  }
+</script>
+
+<style is:global>
+  #boot-login,
+  #boot-login * {
+    cursor: auto;
+  }
+</style>

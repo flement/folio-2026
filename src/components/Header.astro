@@ -14,22 +14,21 @@ interface Props {
 const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
 ---
 
-<header class="sticky top-0 left-0 z-20 inline-block h-21 w-screen border-b border-gray-200 bg-white/95 backdrop-blur">
+<header class="sticky top-0 left-0 z-20 inline-block h-24 w-screen border-b border-gray-200 bg-white/95 backdrop-blur">
   <SfxToggle />
   <div class="flex items-center justify-between gap-2">
     <h1 class="text-lg">
       {siteSetting?.name}
       <span class="text-xs">({siteSetting?.fullName})</span>
     </h1>
-    <NavPad />
   </div>
   <div class="flex gap-4">
     <div>
-      <h2>Info</h2>
-      <p>Creative developer based in Paris</p>
+      <h2>info</h2>
+      <p>french creative developer</p>
     </div>
     <div>
-      <h2>Contact</h2>
+      <h2>contact</h2>
       <p class="flex gap-2">
         <a class="marching-dots transition-all" href="https://instagram.com/renou.clement" target="_blank">
           instagram
@@ -46,6 +45,11 @@ const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
       </p>
     </div>
     <TypeFilter types={types} />
+    <div>
+      <h2>stats</h2>
+      <p>active users: X, colored pixels: X, time: X, projects opens:X</p>
+    </div>
+    <NavPad />
   </div>
 </header>
 
