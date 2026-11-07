@@ -12,6 +12,83 @@ interface Props {
 }
 
 const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
+
+const socials = [
+  {
+    name: 'instagram',
+    domain: 'instagram.com',
+    handle: '@renou.clement',
+    href: 'https://instagram.com/renou.clement',
+    // Unofficial profile embed: renders the real profile without login.
+    preview: 'https://www.instagram.com/renou.clement/embed/',
+  },
+  {
+    name: 'behance',
+    domain: 'behance.net',
+    handle: 'clement-renou',
+    href: 'https://www.behance.net/clement-renou',
+    // shortcut: thum.io free tier (1000 screenshots/month), swap at higher traffic.
+    preview: 'https://image.thum.io/get/width/560/crop/700/allowJPG/https://www.behance.net/clement-renou',
+  },
+  {
+    name: 'linkedin',
+    domain: 'linkedin.com',
+    handle: 'in/clement-renou',
+    href: 'https://www.linkedin.com/in/clement-renou',
+  },
+]
+
+// LinkedIn blocks iframes, so read its public OG card at build time instead.
+const decode = (value = '') =>
+  value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#039;/g, "'")
+
+const meta = (html: string, key: string) => {
+  const tag = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${key}["'][^>]*>`, 'i'))?.[0]
+  return decode(tag?.match(/content=["']([^"']*)["']/i)?.[1])
+}
+
+async function linkedinPreview() {
+  try {
+    const response = await fetch('https://www.linkedin.com/in/clement-renou', {
+      headers: { 'user-agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok || response.url.includes('authwall')) return null
+    const html = await response.text()
+    const title = meta(html, 'og:title')
+    if (!title || /sign up/i.test(title)) return null
+    const image = meta(html, 'og:image')
+    const picture = image ? await fetch(image, { signal: AbortSignal.timeout(8000) }) : null
+    return {
+      title: title.replace(' | LinkedIn', ''),
+      details: meta(html, 'og:description')
+        .split(' · ')
+        .slice(0, 3)
+        .map((part) => part.replace(/^(Expérience|Formation|Lieu)\s*:\s*/, ''))
+        .join(' · '),
+      avatar: picture?.ok
+        ? `data:${picture.headers.get('content-type') ?? 'image/jpeg'};base64,${Buffer.from(await picture.arrayBuffer()).toString('base64')}`
+        : '',
+    }
+  } catch {
+    return null
+  }
+}
+
+const cache = globalThis as typeof globalThis & {
+  __linkedinPreview?: Awaited<ReturnType<typeof linkedinPreview>>
+}
+if (!('__linkedinPreview' in cache)) cache.__linkedinPreview = await linkedinPreview()
+const linkedin = cache.__linkedinPreview ?? {
+  title: 'Clément Renou',
+  details: 'Studio9P · GOBELINS Paris · Paris',
+  avatar: '',
+}
 ---
 
 <header class="sticky top-0 left-0 z-20 inline-block h-24 w-screen border-b border-gray-200 bg-white/95 backdrop-blur">
@@ -30,15 +107,52 @@ const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
     <div>
       <h2>contact</h2>
       <p class="flex gap-2">
-        <a class="marching-dots transition-all" href="https://instagram.com/renou.clement" target="_blank">
-          instagram
-        </a>
-        <a class="marching-dots transition-all" href="https://www.behance.net/clement-renou" target="_blank">
-          behance
-        </a>
-        <a class="marching-dots transition-all" href="https://www.linkedin.com/in/clement-renou" target="_blank">
-          linkedin
-        </a>
+        {socials.map(({ name, domain, handle, href, preview }) => (
+          <span class="group relative inline-block" data-social>
+            <a class="marching-dots transition-all" href={href} target="_blank" rel="noreferrer">
+              {name}
+            </a>
+            <span
+              class="pointer-events-none absolute top-full left-1/2 z-30 mt-2 block w-72 -translate-x-1/2 translate-y-1 overflow-hidden border border-gray-200 bg-white text-left opacity-0 shadow-xl transition duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+              aria-hidden="true"
+            >
+              <span class="flex items-center justify-between gap-2 border-b border-gray-200 px-2 py-1 text-[10px] text-gray-500">
+                <span>{domain}</span>
+                <span class="truncate">{handle}</span>
+              </span>
+              {name === 'instagram' || name === 'behance' ? (
+                <span class="relative block bg-gray-50">
+                  <span class="absolute inset-0 flex items-center justify-center text-[10px] text-gray-400">
+                    loading preview…
+                  </span>
+                  {name === 'instagram' ? (
+                    <iframe
+                      data-preview={preview}
+                      title="Instagram profile preview"
+                      tabindex="-1"
+                      scrolling="no"
+                      class="relative z-10 block h-36 w-full border-0"
+                    />
+                  ) : (
+                    <img
+                      data-preview={preview}
+                      alt="Live preview of Clément Renou on Behance"
+                      class="relative z-10 block aspect-[560/326] w-full object-cover object-top"
+                    />
+                  )}
+                </span>
+              ) : (
+                <span class="flex items-center gap-2 p-2">
+                  {linkedin.avatar && <img src={linkedin.avatar} alt="" class="size-10 shrink-0 object-cover" />}
+                  <span class="min-w-0">
+                    <span class="block truncate text-sm font-bold">{linkedin.title}</span>
+                    <span class="mt-0.5 block text-xs leading-snug text-gray-500">{linkedin.details}</span>
+                  </span>
+                </span>
+              )}
+            </span>
+          </span>
+        ))}
         <button id="copy-email" type="button" class="marching-dots cursor-pointer transition-all" aria-live="polite">
           email
         </button>
@@ -54,6 +168,17 @@ const { types = ['Web', 'Installation', 'Game', 'Tool'] } = Astro.props
 </header>
 
 <script>
+  document.querySelectorAll('[data-social]').forEach((social) => {
+    const load = () => {
+      social.querySelectorAll<HTMLIFrameElement | HTMLImageElement>('[data-preview]').forEach((el) => {
+        const src = el.dataset.preview
+        if (src && !el.getAttribute('src')) el.setAttribute('src', src)
+      })
+    }
+    social.addEventListener('pointerenter', load, { once: true })
+    social.addEventListener('focusin', load, { once: true })
+  })
+
   const btn = document.getElementById('copy-email')
   if (btn) {
     btn.addEventListener('click', async () => {
