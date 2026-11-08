@@ -153,8 +153,14 @@ const linkedin = cache.__linkedinPreview ?? {
             </span>
           </span>
         ))}
-        <button id="copy-email" type="button" class="marching-dots cursor-pointer transition-all" aria-live="polite">
-          email
+        <button
+          id="copy-email"
+          type="button"
+          class="marching-dots inline-grid cursor-pointer transition-all"
+          aria-live="polite"
+        >
+          <span class="col-start-1 row-start-1">email</span>
+          <span class="col-start-1 row-start-1 invisible">copied</span>
         </button>
       </p>
     </div>
@@ -166,7 +172,6 @@ const linkedin = cache.__linkedinPreview ?? {
     <NavPad />
   </div>
 </header>
-
 <script>
   document.querySelectorAll('[data-social]').forEach((social) => {
     const load = () => {
@@ -181,6 +186,7 @@ const linkedin = cache.__linkedinPreview ?? {
 
   const btn = document.getElementById('copy-email')
   if (btn) {
+    const [emailLabel, copiedLabel] = btn.querySelectorAll('span')
     btn.addEventListener('click', async () => {
       const address = ['clement', 'residenceprincipale.net'].join('@')
       try {
@@ -193,10 +199,11 @@ const linkedin = cache.__linkedinPreview ?? {
         document.execCommand('copy')
         ta.remove()
       }
-      const prev = btn.textContent
-      btn.textContent = 'copied'
+      emailLabel.classList.add('invisible')
+      copiedLabel.classList.remove('invisible')
       setTimeout(() => {
-        btn.textContent = prev
+        copiedLabel.classList.add('invisible')
+        emailLabel.classList.remove('invisible')
       }, 1500)
     })
   }
