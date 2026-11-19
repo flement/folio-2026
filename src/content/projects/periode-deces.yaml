@@ -1,8 +1,12 @@
 title: Période décès
-description: A parodic arcade game inspired by The Wolf of Wall Street, where you survive oppressive startup tasks.
+description: 'A parodic arcade game inspired by The Wolf of Wall Street, where you play a new startup employee trying to survive increasingly oppressive tasks.'
 medias:
-  - 'https://placehold.co/600x400?text=Periode+Deces+1'
-  - 'https://placehold.co/600x400?text=Periode+Deces+2'
+  - medias/1.jpg
+  - medias/2.mp4
+  - medias/3.mp4
+  - medias/4.mp4
+  - medias/5.mp4
+  - medias/6.mp4
 enterprise: Gobelins
 startDate: 2025-01-01
 endDate: 2025-06-01

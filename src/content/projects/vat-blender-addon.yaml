@@ -1,9 +1,8 @@
 title: VAT Blender Addon
-description: A Blender plugin that generates Vertex Animation Textures from animated meshes for Three.js export.
+description: A Blender plugin that generates Vertex Animation Textures from animated meshes to simplify complex animation exports to Three.js.
 medias:
-  - 'https://placehold.co/600x400?text=VAT+1'
-  - 'https://placehold.co/600x400?text=VAT+2'
-  - 'https://placehold.co/600x400?text=VAT+3'
+  - medias/1.jpg
+  - medias/2.mp4
 enterprise: Freelance
 startDate: 2025-01-01
 endDate: 2025-06-01

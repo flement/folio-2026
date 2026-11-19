@@ -9,6 +9,7 @@
     setBuffersAndAttributes,
   } from 'twgl.js'
   import { subscribe } from '../stores/mouse.ts'
+  import { addGridPixels } from '../stores/grid-pixels.ts'
   import { play } from '../utils/sound.ts'
 
   function createGrid() {
@@ -160,6 +161,8 @@
     const IDLE_MS = 2500
     let prevRawX = -2
     let prevRawY = -2
+    let lastHoverX = NaN
+    let lastHoverY = NaN
     function kick() {
       lastActive = performance.now()
       if (!raf) raf = requestAnimationFrame(render)
@@ -284,6 +287,8 @@
         mouse.y = -1
         client.x = -1
         client.y = -1
+        lastHoverX = NaN
+        lastHoverY = NaN
         return
       }
       mouse.x = (_x + scrollX) * dpr - originX * dpr
@@ -356,6 +361,24 @@
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.enable(gl.BLEND)
     resize()
+
+    // Grid pixels are the 12px sub-cells; one water texel is the same size (subPx),
+    // so a drop creates a disc of grid pixels of radius r around its centre.
+    function countDropPixels(u: number, v: number, r: number) {
+      const gx = (u * texW - originX * dpr) / subPx
+      const gy = (texH - v * texH - originY * dpr) / subPx
+      const rr = Math.max(r, 0.5)
+      const r2 = rr * rr
+      let n = 0
+      for (let y = Math.floor(gy - rr); y <= Math.ceil(gy + rr); y++) {
+        for (let x = Math.floor(gx - rr); x <= Math.ceil(gx + rr); x++) {
+          const dx = x + 0.5 - gx
+          const dy = y + 0.5 - gy
+          if (dx * dx + dy * dy <= r2) n++
+        }
+      }
+      return n
+    }
 
     function render(now: number) {
       raf = 0
@@ -441,6 +464,17 @@
         lastGY = -1e9
       }
 
+      // Hover creates the sub-cell under the cursor; count it each time a new cell is entered.
+      if (mouse.x >= 0) {
+        const hx = Math.floor(mouse.x / subPx)
+        const hy = Math.floor(mouse.y / subPx)
+        if (hx !== lastHoverX || hy !== lastHoverY) {
+          lastHoverX = hx
+          lastHoverY = hy
+          addGridPixels(1)
+        }
+      }
+
       acc += dt * P.speed * 60
       let guard = 0
       while (acc >= 1 && guard < 4) {
@@ -451,6 +485,7 @@
           drops[i * 4 + 1] = batch[i].v
           drops[i * 4 + 2] = batch[i].r
           drops[i * 4 + 3] = batch[i].f
+          addGridPixels(countDropPixels(batch[i].u, batch[i].v, batch[i].r))
         }
         const clickStep = batch.some((b) => b.click)
         const scrollStep = !clickStep && batch.some((b) => b.scroll)

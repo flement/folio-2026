@@ -1,11 +1,17 @@
 title: JUICYPULLS
-description: A project with Ariste Gautier, Antoine Galy, and others.
+description: 'A collaborative project with Ariste Gautier, Antoine Galy, and Aurélien Desert.'
 medias:
-  - 'https://placehold.co/600x400?text=Juicypulls+1'
-  - 'https://placehold.co/600x400?text=Juicypulls+2'
-  - 'https://lorem.video/720p.mp4'
-  - 'https://placehold.co/600x400?text=Juicypulls+2'
-  - 'https://placehold.co/600x400?text=Juicypulls+2'
+  - medias/1.png
+  - medias/2.jpg
+  - medias/3.png
+  - medias/4.png
+  - medias/5.png
+  - medias/6.mp4
+  - medias/7.mp4
+  - medias/8.jpeg
+  - medias/9.jpeg
+  - medias/10.jpeg
+  - medias/11.png
 enterprise: Freelance
 startDate: 2025-09-01
 endDate: 2026-01-20

@@ -1,8 +1,11 @@
 title: Stolen Smile
-description: A scrolling narrative experience about the theft of the Mona Lisa, created at Gobelins Paris.
+description: 'A scrolling narrative experience about the theft of the Mona Lisa, created at Gobelins Paris.'
 medias:
-  - 'https://placehold.co/600x400?text=Stolen+Smile+1'
-  - 'https://placehold.co/600x400?text=Stolen+Smile+2'
+  - medias/1.png
+  - medias/2.jpg
+  - medias/3.jpg
+  - medias/4.jpg
+  - medias/5.mp4
 enterprise: Gobelins
 startDate: 2023-01-01
 endDate: 2023-06-01

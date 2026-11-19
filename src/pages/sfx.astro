@@ -1,0 +1,316 @@
+---
+import '../styles/global.css'
+import { palettes } from '../utils/sfx/registry.ts'
+
+const events = [
+  { id: 'hover', key: '1' },
+  { id: 'nav', key: '2' },
+  { id: 'click', key: '3' },
+  { id: 'open', key: '4' },
+  { id: 'close', key: '5' },
+  { id: 'splash', key: '6' },
+  { id: 'ripple', key: '7' },
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>SFX lab</title>
+  </head>
+  <body class="min-h-screen bg-[#08090a] font-mono text-neutral-300 antialiased">
+    <main class="mx-auto max-w-6xl px-5 py-10">
+      <header class="mb-8 flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-6">
+        <div>
+          <p class="text-[10px] tracking-[0.35em] text-neutral-500 uppercase">folio / sound</p>
+          <h1 class="mt-2 text-3xl tracking-tight text-white">SFX lab</h1>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-neutral-400">
+            Seven complete palettes. Pick one, trigger every event, keep the one that fits. The selection becomes the
+            site default (stored locally).
+          </p>
+        </div>
+        <p class="text-[11px] tracking-[0.25em] text-neutral-500 uppercase">
+          active:
+          <span id="state" class="text-white">
+            classic
+          </span>
+        </p>
+      </header>
+
+      <div
+        id="muted"
+        class="mb-6 hidden items-center justify-between gap-4 rounded-lg border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-[12px] text-amber-200"
+      >
+        <span>Sound is muted for this site (or reduced-motion is on) — the lab will stay silent.</span>
+        <button id="unmute" class="rounded border border-amber-300/40 px-3 py-1 text-amber-100">
+          Unmute
+        </button>
+      </div>
+
+      <h2 class="mb-3 text-[10px] tracking-[0.3em] text-neutral-500 uppercase">Palettes</h2>
+      <section id="palettes" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {palettes.map((p) => (
+          <button data-palette={p.id} class="palette">
+            <span class="text-[10px] tracking-[0.25em] text-neutral-500 uppercase">{p.id}</span>
+            <span class="mt-1 block text-sm text-white">{p.name}</span>
+            <span class="mt-2 block text-[11px] leading-relaxed text-neutral-400">{p.blurb}</span>
+            <span class="mt-3 block text-[10px] tracking-widest text-neutral-600 uppercase">{p.tags.join(' · ')}</span>
+          </button>
+        ))}
+      </section>
+
+      <div class="mt-8 grid gap-8 lg:grid-cols-[1fr_260px]">
+        <section>
+          <h2 class="mb-3 text-[10px] tracking-[0.3em] text-neutral-500 uppercase">Events</h2>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {events.map((e) => (
+              <button data-event={e.id} class="pad">
+                <span class="text-sm text-white capitalize">{e.id}</span>
+                <span class="mt-1 block text-[10px] tracking-widest text-neutral-600">{e.key}</span>
+              </button>
+            ))}
+          </div>
+
+          <div class="mt-6 rounded-lg border border-white/10 p-4">
+            <label class="flex items-center justify-between gap-4 text-[11px] tracking-widest text-neutral-500 uppercase">
+              depth
+              <output id="depth-out" class="text-white">
+                0.50
+              </output>
+            </label>
+            <input id="depth" type="range" min="0" max="1" step="0.01" value="0.5" class="mt-3 w-full" />
+            <p class="mt-2 text-[10px] leading-relaxed text-neutral-600">
+              Vertical position of the pointer: lowers pitch and stretches tails on splash / ripple.
+            </p>
+          </div>
+        </section>
+
+        <aside class="flex flex-col gap-2">
+          <button id="scene" class="action">
+            Play a scene
+          </button>
+          <button id="measure" class="action">
+            Measure levels
+          </button>
+
+          <label class="mt-4 flex items-center justify-between gap-4 text-[11px] tracking-widest text-neutral-500 uppercase">
+            volume
+            <output id="vol-out" class="text-white">
+              1.00
+            </output>
+          </label>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="1" class="w-full" />
+
+          <p class="mt-4 text-[10px] leading-relaxed text-neutral-600">
+            Levels are rendered offline at 48 kHz.<span class="text-neutral-400">loud</span>is the strongest 50 ms RMS
+            window, a better proxy for perceived level than the RMS of the whole file. Compare palettes at equal
+            loudness rather than equal gain.
+          </p>
+        </aside>
+      </div>
+
+      <section id="meter" class="mt-8 hidden">
+        <h2 class="mb-3 text-[10px] tracking-[0.3em] text-neutral-500 uppercase">Levels</h2>
+        <div class="overflow-x-auto rounded-lg border border-white/10">
+          <table class="w-full text-left text-[11px]">
+            <thead class="text-[10px] tracking-widest text-neutral-500 uppercase">
+              <tr>
+                <th class="px-3 py-2 font-normal">palette</th>
+                <th class="px-3 py-2 font-normal">click peak</th>
+                <th class="px-3 py-2 font-normal">click loud</th>
+                <th class="px-3 py-2 font-normal">splash peak</th>
+                <th class="px-3 py-2 font-normal">splash loud</th>
+                <th class="px-3 py-2 font-normal">tail</th>
+              </tr>
+            </thead>
+            <tbody id="meter-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <style>
+      .palette {
+        display: block;
+        padding: 0.9rem 1rem;
+        text-align: left;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 0.5rem;
+        background: rgb(255 255 255 / 0.02);
+        transition:
+          border-color 120ms,
+          background 120ms;
+      }
+      .palette:hover {
+        border-color: rgb(255 255 255 / 0.28);
+        background: rgb(255 255 255 / 0.04);
+      }
+      .palette.is-active {
+        border-color: rgb(255 255 255 / 0.62);
+        background: rgb(255 255 255 / 0.06);
+      }
+      .pad {
+        padding: 0.7rem 0.9rem;
+        text-align: left;
+        border: 1px solid rgb(255 255 255 / 0.1);
+        border-radius: 0.375rem;
+        background: rgb(255 255 255 / 0.02);
+      }
+      .pad:hover {
+        border-color: rgb(255 255 255 / 0.3);
+      }
+      .pad:active {
+        background: rgb(255 255 255 / 0.09);
+      }
+      .action {
+        padding: 0.65rem 1rem;
+        border: 1px solid rgb(255 255 255 / 0.16);
+        border-radius: 0.375rem;
+        background: rgb(255 255 255 / 0.04);
+        color: #fff;
+        text-align: left;
+        font-size: 12px;
+      }
+      .action:hover {
+        background: rgb(255 255 255 / 0.08);
+      }
+      .action:disabled {
+        opacity: 0.4;
+      }
+      input[type='range'] {
+        accent-color: #fff;
+      }
+    </style>
+
+    <script>
+      import {
+        getPalette,
+        isMuted,
+        listPalettes,
+        play,
+        render,
+        setMasterVolume,
+        setMuted,
+        setPalette,
+      } from '../utils/sound.ts'
+      import type { SfxName } from '../utils/sfx/types.ts'
+
+      const events = ['hover', 'nav', 'click', 'open', 'close', 'splash', 'ripple'] as const
+
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-palette]'))
+      const state = document.getElementById('state')!
+      const depthInput = document.getElementById('depth') as HTMLInputElement
+      const depthOut = document.getElementById('depth-out')!
+      const volumeInput = document.getElementById('volume') as HTMLInputElement
+      const volumeOut = document.getElementById('vol-out')!
+      const meter = document.getElementById('meter')!
+      const meterBody = document.getElementById('meter-body')!
+
+      let depth = 0.5
+
+      function paint() {
+        const active = getPalette()
+        for (const card of cards) card.classList.toggle('is-active', card.dataset.palette === active)
+        state.textContent = active
+      }
+
+      for (const card of cards) {
+        card.addEventListener('click', () => {
+          setPalette(card.dataset.palette!)
+          paint()
+          play('click')
+        })
+      }
+
+      for (const pad of document.querySelectorAll<HTMLElement>('[data-event]')) {
+        pad.addEventListener('click', () => {
+          play(pad.dataset.event as SfxName, 1, 1, depth)
+        })
+      }
+
+      depthInput.addEventListener('input', () => {
+        depth = Number(depthInput.value)
+        depthOut.textContent = depth.toFixed(2)
+      })
+
+      volumeInput.addEventListener('input', () => {
+        const v = Number(volumeInput.value)
+        volumeOut.textContent = v.toFixed(2)
+        setMasterVolume(v)
+      })
+
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+      async function scene() {
+        play('hover')
+        await wait(170)
+        play('hover')
+        await wait(210)
+        play('nav')
+        await wait(260)
+        play('click')
+        await wait(330)
+        play('open')
+        await wait(430)
+        play('splash', 1, 1, 0.8)
+        await wait(190)
+        play('splash', 1.15, 0.8, 0.3)
+        await wait(240)
+        play('ripple', 1.1, 0.9, 0.2)
+        await wait(300)
+        play('close')
+      }
+
+      document.getElementById('scene')!.addEventListener('click', () => void scene())
+
+      const db = (x: number) => (x > 0 ? (20 * Math.log10(x)).toFixed(1) : '-∞')
+
+      async function measure() {
+        const btn = document.getElementById('measure') as HTMLButtonElement
+        btn.disabled = true
+        meter.classList.remove('hidden')
+        meterBody.innerHTML = ''
+        for (const p of listPalettes()) {
+          const click = await render(p, 'click', 2)
+          const splash = await render(p, 'splash', 3, { depth: 0.6 })
+          const tr = document.createElement('tr')
+          tr.className = 'border-t border-white/5'
+          tr.innerHTML = `
+            <td class="px-3 py-2 text-neutral-300">${p.id}</td>
+            <td class="px-3 py-2">${db(click.peak)} dB</td>
+            <td class="px-3 py-2">${db(click.loud)} dB</td>
+            <td class="px-3 py-2">${db(splash.peak)} dB</td>
+            <td class="px-3 py-2">${db(splash.loud)} dB</td>
+            <td class="px-3 py-2">${Math.round(splash.ms)} ms</td>
+          `
+          meterBody.append(tr)
+        }
+        btn.disabled = false
+      }
+
+      document.getElementById('measure')!.addEventListener('click', () => void measure())
+
+      document.addEventListener('keydown', (e) => {
+        const i = Number(e.key) - 1
+        if (i >= 0 && i < events.length) play(events[i]!, 1, 1, depth)
+      })
+
+      const banner = document.getElementById('muted')!
+      if (isMuted()) {
+        banner.classList.remove('hidden')
+        banner.classList.add('flex')
+      }
+      document.getElementById('unmute')!.addEventListener('click', () => {
+        setMuted(false)
+        banner.classList.add('hidden')
+        banner.classList.remove('flex')
+        play('click')
+      })
+
+      paint()
+    </script>
+  </body>
+</html>

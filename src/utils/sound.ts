@@ -1,14 +1,21 @@
-type SfxName = 'hover' | 'open' | 'close' | 'nav' | 'click' | 'splash' | 'ripple'
+import { DEFAULT_PALETTE, palettes } from './sfx/registry.ts'
+import type { Palette, SfxName, Voice } from './sfx/types.ts'
 
+export type { Palette, SfxName } from './sfx/types.ts'
+
+// Optional hand-made samples, keyed by event, overriding the palette.
 const custom: Partial<Record<SfxName, string>> = {}
 
-const buffers = new Map<string, AudioBuffer>()
-const last: Partial<Record<SfxName, number>> = {}
 const MIN_GAP: Partial<Record<SfxName, number>> = { hover: 70, click: 30, nav: 40, splash: 200, ripple: 140 }
+const last: Partial<Record<SfxName, number>> = {}
+const buffers = new Map<string, AudioBuffer>()
 
 let ctx: AudioContext | null = null
-let bus: GainNode | null = null
-let clickBuf: AudioBuffer | null = null
+let master: GainNode | null = null
+let voice: Voice | null = null
+let paletteId = readPalette()
+let masterVolume = 1
+
 let muted =
   typeof localStorage !== 'undefined' &&
   (localStorage.getItem('sfx-muted') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -21,85 +28,64 @@ export function setMuted(m: boolean) {
   } catch {}
 }
 
+function readPalette() {
+  try {
+    const stored = localStorage.getItem('sfx-palette')
+    if (stored && palettes.some((p) => p.id === stored)) return stored
+  } catch {}
+  return DEFAULT_PALETTE
+}
+
 function ac() {
-  ctx ??= new AudioContext()
+  if (!ctx) {
+    ctx = new AudioContext()
+    master = ctx.createGain()
+    master.gain.value = masterVolume
+    master.connect(ctx.destination)
+  }
   if (ctx.state === 'suspended') void ctx.resume()
   return ctx
 }
 
-// Shared chain: tame highs, soft-clip transients, then compress.
-function out(c: AudioContext) {
-  if (!bus) {
-    bus = c.createGain()
-    bus.gain.value = 0.45
-    const lp = c.createBiquadFilter()
-    lp.type = 'lowpass'
-    lp.frequency.value = 6000
-    lp.Q.value = 0.6
-    const clip = c.createWaveShaper()
-    const curve = new Float32Array(1024)
-    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 1.5)
-    clip.curve = curve
-    clip.oversample = '2x'
-    const comp = c.createDynamicsCompressor()
-    comp.threshold.value = -28
-    comp.knee.value = 12
-    comp.ratio.value = 12
-    comp.attack.value = 0.0005
-    comp.release.value = 0.12
-    bus.connect(lp).connect(clip).connect(comp).connect(c.destination)
-  }
-  return bus
-}
-
-// Watch-like tick: soft broadband click + short damped resonances.
-function tick(freq: number, dur: number, gain: number, delay = 0, click = true) {
+function current(): Voice {
   const c = ac()
-  const t = c.currentTime + delay
-  const f0 = freq * (0.97 + Math.random() * 0.06)
-
-  if (click) {
-    const clickLen = Math.max(1, Math.ceil(c.sampleRate * 0.024))
-    if (!clickBuf) {
-      clickBuf = c.createBuffer(1, clickLen, c.sampleRate)
-      const d = clickBuf.getChannelData(0)
-      for (let i = 0; i < clickLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clickLen * 0.18))
-    }
-    const src = c.createBufferSource()
-    const bp = c.createBiquadFilter()
-    const g = c.createGain()
-    src.buffer = clickBuf
-    bp.type = 'bandpass'
-    bp.frequency.value = Math.max(500, f0 * 0.9)
-    bp.Q.value = 0.6
-    g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(gain, t + 0.002)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.024)
-    src.connect(bp).connect(g).connect(out(c))
-    src.start(t)
-    src.stop(t + 0.03)
+  if (!voice) {
+    const palette = palettes.find((p) => p.id === paletteId) ?? palettes[0]!
+    voice = palette.build(c)
+    voice.out.connect(master!)
   }
+  return voice
+}
 
-  for (const [mul, amp] of [
-    [0.57, 0.16],
-    [1, 0.55],
-    [1.83, 0.18],
-  ] as const) {
-    const osc = c.createOscillator()
-    const rg = c.createGain()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(f0 * mul, t)
-    osc.frequency.exponentialRampToValueAtTime(f0 * mul * 0.92, t + dur)
-    rg.gain.setValueAtTime(0, t)
-    rg.gain.linearRampToValueAtTime(gain * amp, t + 0.003)
-    rg.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-    osc.connect(rg).connect(out(c))
-    osc.start(t)
-    osc.stop(t + dur + 0.02)
+/** Metadata for the audition lab / any palette picker. */
+export function listPalettes(): Palette[] {
+  return palettes
+}
+
+export function getPalette(): string {
+  return paletteId
+}
+
+export function setPalette(id: string) {
+  if (id === paletteId || !palettes.some((p) => p.id === id)) return
+  paletteId = id
+  try {
+    localStorage.setItem('sfx-palette', id)
+  } catch {}
+  if (voice) {
+    voice.out.disconnect()
+    voice.dispose()
+    voice = null
   }
 }
 
-async function sample(url: string) {
+/** Master level, 0–1. Not persisted: meant for the audition lab. */
+export function setMasterVolume(v: number) {
+  masterVolume = Math.min(1, Math.max(0, v))
+  if (master) master.gain.value = masterVolume
+}
+
+async function sample(url: string, volume: number) {
   const c = ac()
   let buf = buffers.get(url)
   if (!buf) {
@@ -108,8 +94,10 @@ async function sample(url: string) {
     buffers.set(url, buf)
   }
   const src = c.createBufferSource()
+  const g = c.createGain()
+  g.gain.value = volume
   src.buffer = buf
-  src.connect(out(c))
+  src.connect(g).connect(master!)
   src.start()
 }
 
@@ -124,45 +112,46 @@ export function play(name: SfxName, pitch = 1, volume = 1, depth = 0.5) {
     last[name] = now
     const url = custom[name]
     if (url) {
-      void sample(url).catch(() => {})
+      void sample(url, volume).catch(() => {})
       return
     }
-    switch (name) {
-      case 'hover':
-        tick(4200 * pitch, 0.03, 0.02)
-        break
-      case 'open':
-        tick(2400 * pitch, 0.05, 0.035)
-        tick(3600 * pitch, 0.04, 0.025, 0.05)
-        break
-      case 'close':
-        tick(2000 * pitch, 0.05, 0.035)
-        tick(3000 * pitch, 0.035, 0.018, 0.035)
-        break
-      case 'nav':
-        tick(3200 * pitch, 0.035, 0.028)
-        break
-      case 'click':
-        tick(2800 * pitch, 0.04, 0.035)
-        tick(4200 * pitch, 0.05, 0.02, 0.03)
-        break
-      case 'splash': {
-        const yPitch = 1.4 - depth * 0.8
-        const dur = 0.09 + depth * 0.24
-        tick(170 * pitch * yPitch, dur, 0.05 * volume)
-        tick(700 * pitch * yPitch, dur * 0.6, 0.025 * volume, 0.012)
-        tick(2600 * pitch * yPitch, 0.02, 0.014 * volume, 0.03)
-        break
-      }
-      case 'ripple': {
-        const yPitch = 1.25 - depth * 0.5
-        const dur = 0.07 + depth * 0.16
-        tick(2200 * pitch * yPitch, 0.035, 0.016 * volume, 0, false)
-        tick(3300 * pitch * yPitch, dur * 0.5, 0.012 * volume, 0.02, false)
-        break
-      }
-    }
+    const c = ac()
+    current().play(name, { t: c.currentTime + 0.001, pitch, volume, depth })
   } catch {}
+}
+
+/** Offline render of one event, for the lab's loudness meter. */
+export async function render(
+  palette: Palette,
+  name: SfxName,
+  seconds = 2,
+  opts: { pitch?: number; volume?: number; depth?: number } = {},
+): Promise<{ peak: number; rms: number; loud: number; ms: number }> {
+  const rate = 48000
+  const offline = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate)
+  const v = palette.build(offline)
+  v.out.connect(offline.destination)
+  v.play(name, { t: 0.02, pitch: opts.pitch ?? 1, volume: opts.volume ?? 1, depth: opts.depth ?? 0.5 })
+  const buf = await offline.startRendering()
+  const d = buf.getChannelData(0)
+  const win = Math.round(rate * 0.05)
+  let peak = 0
+  let sum = 0
+  let loud = 0
+  let end = 0
+  for (let i = 0; i < d.length; i++) {
+    const a = Math.abs(d[i]!)
+    if (a > peak) peak = a
+    sum += d[i]! * d[i]!
+    if (a > 0.0005) end = i
+  }
+  for (let i = 0; i + win < d.length; i += win) {
+    let s = 0
+    for (let j = 0; j < win; j++) s += d[i + j]! * d[i + j]!
+    const r = Math.sqrt(s / win)
+    if (r > loud) loud = r
+  }
+  return { peak, rms: Math.sqrt(sum / d.length), loud, ms: (end / rate) * 1000 }
 }
 
 export function initGlobalSounds() {

@@ -1,8 +1,8 @@
 title: Discrete
-description: A grid-based tool to manage projects for a French music studio directed by Yuksek.
+description: A simple grid-based tool to manage projects for a French music studio directed by Yuksek.
 medias:
-  - 'https://placehold.co/600x400?text=Discrete+1'
-  - 'https://placehold.co/600x400?text=Discrete+2'
+  - medias/1.jpg
+  - medias/2.mp4
 enterprise: 9p
 startDate: 2026-01-01
 endDate: 2026-06-01

@@ -160,19 +160,42 @@ const linkedin = cache.__linkedinPreview ?? {
           aria-live="polite"
         >
           <span class="col-start-1 row-start-1">email</span>
-          <span class="col-start-1 row-start-1 invisible">copied</span>
+          <span class="invisible col-start-1 row-start-1">copied</span>
         </button>
       </p>
     </div>
     <TypeFilter types={types} />
     <div>
       <h2>stats</h2>
-      <p>active users: X, colored pixels: X, time: X, projects opens:X</p>
+      <p class="grid grid-cols-3 gap-x-3 text-xs leading-tight whitespace-nowrap tabular-nums">
+        <span class="flex gap-1">
+          <span>pixels</span>
+          <b data-stat="pixels">0</b>
+        </span>
+        <span class="flex gap-1">
+          <span>opens</span>
+          <b data-stat="opens">0</b>
+        </span>
+        <span class="flex gap-1">
+          <span>time</span>
+          <b data-stat="time">0:00</b>
+        </span>
+        <span class="flex gap-1">
+          <span>explored</span>
+          <b data-stat="explored">0%</b>
+        </span>
+        <span class="flex gap-1">
+          <span>fps</span>
+          <b data-stat="fps">60</b>
+        </span>
+      </p>
     </div>
     <NavPad />
   </div>
 </header>
 <script>
+  import { gridStats } from '../stores/grid-pixels.ts'
+
   document.querySelectorAll('[data-social]').forEach((social) => {
     const load = () => {
       social.querySelectorAll<HTMLIFrameElement | HTMLImageElement>('[data-preview]').forEach((el) => {
@@ -183,6 +206,57 @@ const linkedin = cache.__linkedinPreview ?? {
     social.addEventListener('pointerenter', load, { once: true })
     social.addEventListener('focusin', load, { once: true })
   })
+
+  const stat = (name: string) => document.querySelector<HTMLElement>(`[data-stat="${name}"]`)
+  const pixelsEl = stat('pixels')
+  const opensEl = stat('opens')
+  const timeEl = stat('time')
+  const exploredEl = stat('explored')
+  const fpsEl = stat('fps')
+  const started = performance.now()
+  let opens = 0
+  let explored = 0
+  let frames = 0
+  let fpsStart = started
+  let shownPixels = -1
+
+  const trackExploration = () => {
+    const max = document.documentElement.scrollHeight - innerHeight
+    const depth = max <= 0 ? 100 : Math.round((scrollY / max) * 100)
+    explored = Math.min(100, Math.max(explored, depth))
+    if (exploredEl) exploredEl.textContent = `${explored}%`
+  }
+  trackExploration()
+  addEventListener('scroll', trackExploration, { passive: true })
+
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest('[data-card]') || e.target.closest('a, [data-gallery]'))
+      return
+    opens++
+    if (opensEl) opensEl.textContent = String(opens)
+  })
+
+  const tick = () => {
+    const elapsed = Math.floor((performance.now() - started) / 1000)
+    if (timeEl) timeEl.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
+  }
+  tick()
+  setInterval(tick, 1000)
+
+  const frame = (now: number) => {
+    frames++
+    if (gridStats.pixels !== shownPixels) {
+      shownPixels = gridStats.pixels
+      if (pixelsEl) pixelsEl.textContent = shownPixels.toLocaleString('fr-FR')
+    }
+    if (now - fpsStart >= 500) {
+      if (fpsEl) fpsEl.textContent = String(Math.round((frames * 1000) / (now - fpsStart)))
+      frames = 0
+      fpsStart = now
+    }
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
 
   const btn = document.getElementById('copy-email')
   if (btn) {

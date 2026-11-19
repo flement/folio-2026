@@ -28,7 +28,7 @@ const baseSlug =
 const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{jpg,jpeg,png,webp,avif,gif}', {
   eager: true,
 })
-const videos = import.meta.glob<{ default: string }>('/src/assets/**/*.{mp4,webm,mov}', {
+const videos = import.meta.glob<string>('/src/assets/**/*.{mp4,webm,mov}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -43,7 +43,8 @@ function findMedia(path: string) {
   const files = isVideo ? videos : images
   const entry = Object.entries(files).find(([key]) => key.endsWith(`/${baseSlug}/${path}`))
   if (!entry) return null
-  return { kind: isVideo ? ('video' as const) : ('image' as const), src: entry[1].default } as const
+  const src = isVideo ? (entry[1] as string) : (entry[1] as { default: ImageMetadata }).default
+  return { kind: isVideo ? ('video' as const) : ('image' as const), src } as const
 }
 
 const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).filter((m) => m.file !== null)
