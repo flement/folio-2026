@@ -1,83 +1,78 @@
 ---
 ---
 
-<div class="flex flex-col items-center gap-2" role="group" aria-label="Navigate the grid">
-
-  <div class="inline-flex flex-col">
-    <div class="flex justify-center">
-      <button
-        type="button"
-        data-pad="up"
-        aria-label="Up (W or up arrow)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-b-0 border-gray-200 text-black"
+<div class="flex flex-col gap-2" role="group" aria-label="Navigate the grid">
+  <div class="inline-flex gap-2 self-start">
+    <button
+      type="button"
+      data-pad="left"
+      aria-label="Left (A or left arrow)"
+      class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        class="size-3 rotate-180"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 100 100"
-          aria-hidden="true"
-          fill="currentColor"
-          shape-rendering="crispEdges"
-          class="size-3 -rotate-90"
-        >
-          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-        </svg>
-      </button>
-    </div>
-    <div class="flex -space-x-px">
-      <button
-        type="button"
-        data-pad="left"
-        aria-label="Left (A or left arrow)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+        <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      data-pad="up"
+      aria-label="Up (W or up arrow)"
+      class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        class="size-3 -rotate-90"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 100 100"
-          aria-hidden="true"
-          fill="currentColor"
-          shape-rendering="crispEdges"
-          class="size-3 rotate-180"
-        >
-          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        data-pad="down"
-        aria-label="Down (S or down arrow)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+        <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      data-pad="down"
+      aria-label="Down (S or down arrow)"
+      class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        class="size-3 rotate-90"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 100 100"
-          aria-hidden="true"
-          fill="currentColor"
-          shape-rendering="crispEdges"
-          class="size-3 rotate-90"
-        >
-          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        data-pad="right"
-        aria-label="Right (D or right arrow)"
-        class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+        <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      data-pad="right"
+      aria-label="Right (D or right arrow)"
+      class="marching-dots flex size-6 cursor-pointer items-center justify-center border border-gray-200 text-black"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 100 100"
+        aria-hidden="true"
+        fill="currentColor"
+        shape-rendering="crispEdges"
+        class="size-3"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 100 100"
-          aria-hidden="true"
-          fill="currentColor"
-          shape-rendering="crispEdges"
-          class="size-3"
-        >
-          <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-        </svg>
-      </button>
-    </div>
+        <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+      </svg>
+    </button>
   </div>
-  <span class="text-xs" data-keys-label>
+  <span class="text-[10px] leading-3 text-gray-500" data-keys-label>
     WASD / arrows
   </span>
 </div>

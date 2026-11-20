@@ -1,11 +1,10 @@
 ---
-import { createReader } from '@keystatic/core/reader'
-import keystaticConfig from '../../keystatic.config.ts'
+import { getEntry } from 'astro:content'
 import SfxToggle from './SfxToggle.astro'
 import NavPad from './NavPad.astro'
 import TypeFilter from './TypeFilter.astro'
-const reader = createReader(process.cwd(), keystaticConfig)
-const siteSetting = await reader.singletons.settings.read()
+
+const siteSetting = (await getEntry('settings', 'index'))?.data
 
 interface Props {
   types?: string[]
@@ -91,106 +90,140 @@ const linkedin = cache.__linkedinPreview ?? {
 }
 ---
 
-<header class="sticky top-0 left-0 z-20 inline-block h-24 w-screen border-b border-gray-200 bg-white/95 backdrop-blur">
-  <SfxToggle />
-  <div class="flex items-center justify-between gap-2">
-    <h1 class="text-lg">
-      {siteSetting?.name}
-      <span class="text-xs">({siteSetting?.fullName})</span>
+<header class="sticky top-0 left-0 z-20 flex h-28 w-screen items-stretch border-b border-gray-200 bg-white/95 backdrop-blur">
+  <div class="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2">
+    <h2 class="text-[10px] leading-3 text-gray-500">info</h2>
+    <h1 class="flex min-w-0 items-baseline gap-1.5 text-base leading-none font-bold">
+      <a href="#top" class="marching-dots shrink-0" title="Back to top">
+        {siteSetting?.name}
+      </a>
+      <span class="truncate text-[10px] font-normal text-gray-500">({siteSetting?.fullName})</span>
     </h1>
+    <p class="line-clamp-3 text-[11px] leading-tight">
+      french creative developer / web, installations &amp; games
+      <br />
+      <span class="text-gray-500">
+        gobelins · ex-akqa · studio 9p
+        <br />
+        hermès · louis vuitton · saint laurent · yamê
+      </span>
+    </p>
+    <p class="flex items-center gap-1.5 text-[10px] leading-none text-gray-500">
+      <span>paris, fr</span>
+      <span aria-hidden="true">·</span>
+      <span class="tabular-nums" data-clock>
+        --:--
+      </span>
+    </p>
   </div>
-  <div class="flex gap-4">
-    <div>
-      <h2>info</h2>
-      <p>french creative developer</p>
-    </div>
-    <div>
-      <h2>contact</h2>
-      <p class="flex gap-2">
-        {socials.map(({ name, domain, handle, href, preview }) => (
-          <span class="group relative inline-block" data-social>
-            <a class="marching-dots transition-all" href={href} target="_blank" rel="noreferrer">
-              {name}
-            </a>
-            <span
-              class="pointer-events-none absolute top-full left-1/2 z-30 mt-2 block w-72 -translate-x-1/2 translate-y-1 overflow-hidden border border-gray-200 bg-white text-left opacity-0 shadow-xl transition duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
-              aria-hidden="true"
-            >
-              <span class="flex items-center justify-between gap-2 border-b border-gray-200 px-2 py-1 text-[10px] text-gray-500">
-                <span>{domain}</span>
-                <span class="truncate">{handle}</span>
-              </span>
-              {name === 'instagram' || name === 'behance' ? (
-                <span class="relative block bg-gray-50">
-                  <span class="absolute inset-0 flex items-center justify-center text-[10px] text-gray-400">
-                    loading preview…
-                  </span>
-                  {name === 'instagram' ? (
-                    <iframe
-                      data-preview={preview}
-                      title="Instagram profile preview"
-                      tabindex="-1"
-                      scrolling="no"
-                      class="relative z-10 block h-36 w-full border-0"
-                    />
-                  ) : (
-                    <img
-                      data-preview={preview}
-                      alt="Live preview of Clément Renou on Behance"
-                      class="relative z-10 block aspect-[560/326] w-full object-cover object-top"
-                    />
-                  )}
-                </span>
-              ) : (
-                <span class="flex items-center gap-2 p-2">
-                  {linkedin.avatar && <img src={linkedin.avatar} alt="" class="size-10 shrink-0 object-cover" />}
-                  <span class="min-w-0">
-                    <span class="block truncate text-sm font-bold">{linkedin.title}</span>
-                    <span class="mt-0.5 block text-xs leading-snug text-gray-500">{linkedin.details}</span>
-                  </span>
-                </span>
-              )}
+
+  <div class="hidden shrink-0 flex-col gap-1 border-l border-gray-200 px-3 py-2 lg:flex">
+    <h2 class="text-[10px] leading-3 text-gray-500">contact</h2>
+    <div class="flex gap-2 text-base">
+      {socials.map(({ name, domain, handle, href, preview }) => (
+        <span class="group relative inline-block" data-social>
+          <a class="marching-dots inline-block px-1 py-0.5 transition-all" href={href} target="_blank" rel="noreferrer">
+            {name}
+          </a>
+          <span
+            class="pointer-events-none absolute top-full left-0 z-30 mt-1 block w-72 translate-y-1 overflow-hidden border border-gray-200 bg-white text-left opacity-0 shadow-xl transition duration-200 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100"
+            aria-hidden="true"
+          >
+            <span class="flex items-center justify-between gap-2 border-b border-gray-200 px-2 py-1 text-[10px] text-gray-500">
+              <span>{domain}</span>
+              <span class="truncate">{handle}</span>
             </span>
+            {name === 'instagram' || name === 'behance' ? (
+              <span class="relative block bg-gray-50">
+                <span class="absolute inset-0 flex items-center justify-center text-[10px] text-gray-400">
+                  loading preview…
+                </span>
+                {name === 'instagram' ? (
+                  <iframe
+                    data-preview={preview}
+                    title="Instagram profile preview"
+                    tabindex="-1"
+                    scrolling="no"
+                    class="relative z-10 block h-36 w-full border-0"
+                  />
+                ) : (
+                  <img
+                    data-preview={preview}
+                    alt="Live preview of Clément Renou on Behance"
+                    class="relative z-10 block aspect-[560/326] w-full object-cover object-top"
+                  />
+                )}
+              </span>
+            ) : (
+              <span class="flex items-center gap-2 p-2">
+                {linkedin.avatar && <img src={linkedin.avatar} alt="" class="size-10 shrink-0 object-cover" />}
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-bold">{linkedin.title}</span>
+                  <span class="mt-0.5 block text-xs leading-snug text-gray-500">{linkedin.details}</span>
+                </span>
+              </span>
+            )}
           </span>
-        ))}
-        <button
-          id="copy-email"
-          type="button"
-          class="marching-dots inline-grid cursor-pointer transition-all"
-          aria-live="polite"
-        >
-          <span class="col-start-1 row-start-1">email</span>
-          <span class="invisible col-start-1 row-start-1">copied</span>
-        </button>
-      </p>
+        </span>
+      ))}
+      <button
+        id="copy-email"
+        type="button"
+        class="marching-dots inline-grid cursor-pointer px-1 py-0.5 transition-all"
+        aria-live="polite"
+      >
+        <span class="col-start-1 row-start-1">email</span>
+        <span class="invisible col-start-1 row-start-1">copied</span>
+      </button>
     </div>
+  </div>
+
+  <div class="hidden shrink-0 border-l border-gray-200 px-3 py-2 md:block">
     <TypeFilter types={types} />
-    <div>
-      <h2>stats</h2>
-      <p class="grid grid-cols-3 gap-x-3 text-xs leading-tight whitespace-nowrap tabular-nums">
-        <span class="flex gap-1">
-          <span>pixels</span>
-          <b data-stat="pixels">0</b>
-        </span>
-        <span class="flex gap-1">
-          <span>opens</span>
-          <b data-stat="opens">0</b>
-        </span>
-        <span class="flex gap-1">
-          <span>time</span>
-          <b data-stat="time">0:00</b>
-        </span>
-        <span class="flex gap-1">
-          <span>explored</span>
-          <b data-stat="explored">0%</b>
-        </span>
-        <span class="flex gap-1">
-          <span>fps</span>
-          <b data-stat="fps">60</b>
-        </span>
-      </p>
+  </div>
+
+  <div class="hidden shrink-0 flex-col gap-1 border-l border-gray-200 px-3 py-2 xl:flex">
+    <h2 class="text-[10px] leading-3 text-gray-500">stats</h2>
+    <dl class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] leading-tight tabular-nums">
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-gray-500">pixels</dt>
+        <dd class="font-semibold" data-stat="pixels">
+          0
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-gray-500">opens</dt>
+        <dd class="font-semibold" data-stat="opens">
+          0
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-gray-500">time</dt>
+        <dd class="font-semibold" data-stat="time">
+          0:00
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-gray-500">explored</dt>
+        <dd class="font-semibold" data-stat="explored">
+          0%
+        </dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-gray-500">fps</dt>
+        <dd class="font-semibold" data-stat="fps">
+          60
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="flex shrink-0 flex-col gap-1 border-l border-gray-200 px-3 py-2">
+    <h2 class="text-[10px] leading-3 text-gray-500">controls</h2>
+    <div class="flex items-start gap-2">
+      <NavPad />
+      <SfxToggle />
     </div>
-    <NavPad />
   </div>
 </header>
 <script>
@@ -213,6 +246,13 @@ const linkedin = cache.__linkedinPreview ?? {
   const timeEl = stat('time')
   const exploredEl = stat('explored')
   const fpsEl = stat('fps')
+  const clockEl = document.querySelector<HTMLElement>('[data-clock]')
+  const parisClock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
   const started = performance.now()
   let opens = 0
   let explored = 0
@@ -237,6 +277,7 @@ const linkedin = cache.__linkedinPreview ?? {
   })
 
   const tick = () => {
+    if (clockEl) clockEl.textContent = parisClock.format(new Date())
     const elapsed = Math.floor((performance.now() - started) / 1000)
     if (timeEl) timeEl.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
   }

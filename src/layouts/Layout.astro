@@ -7,11 +7,9 @@ import GridSnake from '../components/GridSnake.astro'
 import GridDodge from '../components/GridDodge.astro'
 import GridEcho from '../components/GridEcho.astro'
 import { Font } from 'astro:assets'
-import { createReader } from '@keystatic/core/reader'
-import keystaticConfig from '../../keystatic.config.ts'
-const reader = createReader(process.cwd(), keystaticConfig)
+import { getEntry } from 'astro:content'
 
-const siteSettings = await reader.singletons.settings.read()
+const siteSettings = (await getEntry('settings', 'index'))?.data
 ---
 
 <!doctype html>

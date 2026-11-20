@@ -15,4 +15,13 @@ const projects = defineCollection({
   }),
 })
 
-export const collections = { projects }
+const settings = defineCollection({
+  loader: glob({ pattern: 'index.yaml', base: 'src/content/settings' }),
+  schema: z.object({
+    title: z.string(),
+    name: z.string(),
+    fullName: z.string(),
+  }),
+})
+
+export const collections = { projects, settings }
