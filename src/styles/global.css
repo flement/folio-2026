@@ -139,6 +139,9 @@ body.gui-hover #coords {
 .marching-dots:not([data-card], [data-card] *):active::after,
 .marching-dots:not([data-card], [data-card] *).is-on::after,
 .marching-dots:not([data-card], [data-card] *):focus-visible::after,
+[data-card] [data-external]:hover::after,
+[data-card] [data-external]:focus-visible::after,
+[data-card] [data-external]:active::after,
 :where(a, button, [tabindex]):not([data-card], [data-card] *):focus-visible::after,
 :where(a, button, [tabindex]):not([data-card], [data-card] *):active::after,
 :where(label):has(:focus-visible)::after {
@@ -156,6 +159,62 @@ body.gui-hover #coords {
 }
 .marching-dots:not([data-card], [data-card] *).is-on::after,
 .marching-dots:not([data-card], [data-card] *):active::after,
+[data-card] [data-external]:active::after,
 :where(a, button, [tabindex]):not([data-card], [data-card] *):active::after {
   inset: -2px;
+}
+
+[data-card]:hover::after,
+[data-card].is-found::after,
+[data-card]:focus-visible::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -4px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 0 / 100% 2px,
+    repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 100% 0 / 2px 100%,
+    repeating-linear-gradient(to right, black 0 2px, transparent 2px 4px) 0 100% / 100% 2px,
+    repeating-linear-gradient(to bottom, black 0 2px, transparent 2px 4px) 0 0 / 2px 100%;
+  background-repeat: no-repeat;
+  animation: ants-march 1s linear infinite;
+}
+
+[data-card]:focus-visible,
+[data-card].is-found {
+  z-index: 15;
+}
+
+[data-card].is-found::after {
+  animation:
+    ants-march 1s linear infinite,
+    outline-blink 0.4s steps(1, end) 4;
+}
+
+@keyframes outline-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) {
+  [data-card]:hover {
+    z-index: 15;
+  }
+}
+
+/* Touch devices have no pointer to track and the fixed crosshair just trails fingers. */
+@media (pointer: coarse), (max-width: 767px) {
+  * {
+    cursor: auto;
+  }
+  #coords {
+    display: none;
+  }
 }

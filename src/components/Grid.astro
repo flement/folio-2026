@@ -272,6 +272,8 @@
         .catch((e) => console.warn('[grid-gui] disabled:', e))
     }
     let dpr = 1
+    let lowPower = false
+    let followScroll = true
     let originX = 0
     let originY = 0
     let subPx = 12
@@ -291,25 +293,28 @@
         lastHoverY = NaN
         return
       }
-      mouse.x = (_x + scrollX) * dpr - originX * dpr
-      mouse.y = (_y + scrollY) * dpr - originY * dpr
+      mouse.x = followScroll ? (_x + scrollX) * dpr - originX * dpr : _x * dpr
+      mouse.y = followScroll ? (_y + scrollY) * dpr - originY * dpr : _y * dpr
       client.x = _x
       client.y = _y
     })
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      lowPower = innerWidth < 768 || matchMedia('(pointer: coarse)').matches
+      followScroll = !lowPower
+      dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5)
       canvas.width = Math.ceil(innerWidth * dpr)
       canvas.height = Math.ceil(innerHeight * dpr)
       canvas.style.width = innerWidth + 'px'
       canvas.style.height = innerHeight + 'px'
       gl.viewport(0, 0, canvas.width, canvas.height)
       const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
-      originX = (gridRect?.left ?? 0) + scrollX
-      originY = (gridRect?.top ?? 0) + scrollY
+      originX = followScroll ? (gridRect?.left ?? 0) + scrollX : 0
+      originY = followScroll ? (gridRect?.top ?? 0) + scrollY : 0
       subPx = (120 * dpr) / 10
-      const pageW = Math.max(innerWidth, document.documentElement.scrollWidth || 0) * dpr
-      const pageH = Math.max(innerHeight, document.documentElement.scrollHeight || 0) * dpr
+      const pageW = (followScroll ? Math.max(innerWidth, document.documentElement.scrollWidth || 0) : innerWidth) * dpr
+      const pageH =
+        (followScroll ? Math.max(innerHeight, document.documentElement.scrollHeight || 0) : innerHeight) * dpr
       W = Math.min(1024, Math.max(8, Math.ceil(pageW / subPx)))
       H = Math.min(4096, Math.max(8, Math.ceil(pageH / subPx)))
       texW = W * subPx
@@ -342,18 +347,45 @@
       rszT = window.setTimeout(resize, 200)
     }
     addEventListener('resize', queueResize)
-    new ResizeObserver(queueResize).observe(document.documentElement)
+    new ResizeObserver(() => {
+      if (followScroll) queueResize()
+    }).observe(document.documentElement)
     addEventListener('pointerdown', (e) => {
       kick()
       clicks.push({
-        u: (e.clientX * dpr + scrollX * dpr) / texW,
-        v: (texH - e.clientY * dpr - scrollY * dpr) / texH,
+        u: followScroll ? (e.clientX * dpr + scrollX * dpr) / texW : (e.clientX * dpr) / texW,
+        v: followScroll ? (texH - e.clientY * dpr - scrollY * dpr) / texH : (texH - e.clientY * dpr) / texH,
         d: e.clientY / innerHeight,
         quiet: e.target instanceof Element && !!e.target.closest('[data-card], [data-pad], [data-type-filter]'),
       })
       if (clicks.length > 8) clicks.shift()
     })
-    addEventListener('scroll', kick, { passive: true })
+    addEventListener(
+      'scroll',
+      () => {
+        if (followScroll) kick()
+      },
+      { passive: true },
+    )
+    // Fixed grid on mobile: the finger makes the wave, not the scroll.
+    const trackTouch = (e: TouchEvent) => {
+      if (followScroll) return
+      const t = e.touches[0]
+      if (!t) return
+      client.x = t.clientX
+      client.y = t.clientY
+      kick()
+    }
+    const releaseTouch = () => {
+      if (followScroll) return
+      client.x = -1
+      client.y = -1
+      lastCX = lastCY = lastGX = lastGY = -1e9
+    }
+    addEventListener('touchstart', trackTouch, { passive: true })
+    addEventListener('touchmove', trackTouch, { passive: true })
+    addEventListener('touchend', releaseTouch, { passive: true })
+    addEventListener('touchcancel', releaseTouch, { passive: true })
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) kick()
     })
@@ -394,8 +426,8 @@
       if (client.x >= 0 && W > 0) {
         const cx = client.x * dpr
         const cy = client.y * dpr
-        const gx = cx + scrollX * dpr - originX * dpr
-        const gy = cy + scrollY * dpr - originY * dpr
+        const gx = followScroll ? cx + scrollX * dpr - originX * dpr : cx
+        const gy = followScroll ? cy + scrollY * dpr - originY * dpr : cy
         mouse.x = gx
         mouse.y = gy
         if (lastCX < -1e8) {
@@ -415,8 +447,8 @@
             const ix = lastCX + (dx * s) / steps
             const iy = lastCY + (dy * s) / steps
             pending.push({
-              u: (ix + scrollX * dpr) / texW,
-              v: (texH - iy - scrollY * dpr) / texH,
+              u: followScroll ? (ix + scrollX * dpr) / texW : ix / texW,
+              v: followScroll ? (texH - iy - scrollY * dpr) / texH : (texH - iy) / texH,
               r: P.dropR,
               f: P.force,
               scroll: false,
@@ -430,8 +462,8 @@
           lastGY = gy
           const speed = Math.min(1, sdist / (subPx * 3))
           const pan = cx / canvas.width
-          play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
-        } else {
+          if (followScroll) play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
+        } else if (followScroll) {
           const tdist = Math.hypot(gdx, gdy)
           if (tdist > subPx * 0.5) {
             const steps = Math.min(6, Math.ceil(tdist / (subPx * 0.75)))
@@ -503,10 +535,10 @@
         mouse: [mouse.x, mouse.y],
         cellSize: cs,
         subSize: cs / 10,
-        scroll: [scrollX * dpr, scrollY * dpr],
+        scroll: [followScroll ? scrollX * dpr : 0, followScroll ? scrollY * dpr : 0],
         viewH: innerHeight * dpr,
-        origin: originX * dpr,
-        originY: originY * dpr,
+        origin: followScroll ? originX * dpr : 0,
+        originY: followScroll ? originY * dpr : 0,
         res: [canvas.width, canvas.height],
         texPx: [texW, texH],
         wThresh: P.thresh2,

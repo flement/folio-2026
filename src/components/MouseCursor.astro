@@ -4,11 +4,13 @@
   const xEl = document.getElementById('x')
   const yEl = document.getElementById('y')
   const coordsEl = document.getElementById('coords')
+
   if (xEl && yEl && coordsEl) {
     subscribe((x, y, rawX, rawY) => {
+      coordsEl.style.opacity = rawX < 0 ? '0' : '1'
       if (rawX >= 0) {
-        xEl.textContent = rawX.toString()
-        yEl.textContent = rawY.toString()
+        xEl.textContent = Math.round(rawX).toString()
+        yEl.textContent = Math.round(rawY).toString()
       }
       coordsEl.style.transform = `translate3d(${x}px, ${y}px, 0)`
     })

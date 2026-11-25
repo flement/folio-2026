@@ -2,18 +2,23 @@
 import Layout from '../layouts/Layout.astro'
 import Header from '../components/Header.astro'
 import ProjectCard from '../components/ProjectCard.astro'
+import ProjectIndex from '../components/ProjectIndex.astro'
 import { getCollection } from 'astro:content'
 import formatMonth from '../utils/formatMonth.ts'
 
-const projects = await getCollection('projects')
+const projects = (await getCollection('projects')).sort((a, b) => b.data.endDate.getTime() - a.data.endDate.getTime())
 
 const allDates = projects.flatMap((p) => [p.data.startDate, p.data.endDate])
 const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())))
 const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())))
 
-const enterprises = Array.from(new Map(projects.map((p) => [p.data.enterprise, p.data.enterprise])).values())
+const enterprises = ['9p', 'Freelance', 'Gobelins', 'AKQA'].filter((e) => projects.some((p) => p.data.enterprise === e))
 
 const types = ['Web', 'Installation', 'Game', 'Tool'].filter((t) => projects.some((p) => p.data.type === t))
+
+// A one-month card is too narrow to read its title; give short projects room
+// without touching the real dates shown inside the card.
+const MIN_SPAN = 3
 
 function getMonthsBetween(start: Date, end: Date) {
   const months = []
@@ -27,6 +32,12 @@ function getMonthsBetween(start: Date, end: Date) {
 }
 
 const allMonths = getMonthsBetween(minDate, maxDate).reverse()
+// Short projects are widened to MIN_SPAN, so the ruler needs that many months
+// past the oldest project or the last cards would fall out of the grid.
+for (let i = 1; i < MIN_SPAN; i++) {
+  const month = new Date(minDate.getFullYear(), minDate.getMonth() - i, 1)
+  allMonths.push(month)
+}
 
 function getColumnForDate(date: Date) {
   const monthIndex = allMonths.findIndex(
@@ -38,15 +49,24 @@ function getColumnForDate(date: Date) {
 function getColumnSpan(startDate: Date, endDate: Date) {
   const startCol = getColumnForDate(startDate)
   const endCol = getColumnForDate(endDate)
-  return Math.max(1, endCol - startCol + 1)
+  return Math.max(MIN_SPAN, endCol - startCol + 1)
 }
+
+const index = projects.map((project) => ({
+  slug: project.id,
+  title: project.data.title,
+  enterprise: project.data.enterprise,
+  type: project.data.type,
+  startDate: project.data.startDate,
+  endDate: project.data.endDate,
+}))
 ---
 
 <Layout>
   <Header types={types} />
   <main>
-    <div class="flex min-h-fit min-w-fit flex-col">
-      <div class="sticky top-20 z-10 flex h-9">
+    <div class="flex min-h-fit min-w-fit flex-col max-lg:min-w-0">
+      <div class="sticky top-20 z-10 hidden h-9 lg:flex">
         <div
           class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold backdrop-blur"
           data-board-origin
@@ -57,15 +77,25 @@ function getColumnSpan(startDate: Date, endDate: Date) {
           </div>
         ))}
       </div>
+
+      <div class="flex items-baseline justify-between border-b border-gray-200 bg-white/95 px-3 py-2 backdrop-blur lg:hidden">
+        <h2 class="m-0 text-sm font-bold">
+          projects&nbsp;<span class="font-normal text-gray-500">({projects.length})</span>
+        </h2>
+        <span class="text-[10px] text-gray-500">
+          {formatMonth(minDate)}—{formatMonth(maxDate)}
+        </span>
+      </div>
+
       {enterprises.map((enterprise) => {
         const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
         return (
-          <div class="flex gap-0" data-enterprise-row>
-            <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black backdrop-blur">
-              <span class="sticky top-29">{enterprise}</span>
+          <div class="flex gap-0 max-lg:flex-col" data-enterprise-row>
+            <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black backdrop-blur max-lg:top-20 max-lg:w-auto">
+              <span class="sticky top-29 max-lg:static">{enterprise}</span>
             </div>
             <div
-              class="grid flex-1"
+              class="grid flex-1 max-lg:grid-cols-1!"
               data-months-grid
               style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}
             >
@@ -80,4 +110,5 @@ function getColumnSpan(startDate: Date, endDate: Date) {
       })}
     </div>
   </main>
+  <ProjectIndex projects={index} />
 </Layout>

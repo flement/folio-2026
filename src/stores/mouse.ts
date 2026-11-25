@@ -10,7 +10,7 @@ function kick() {
   if (!raf) raf = requestAnimationFrame(tick)
 }
 
-function onMove(e: MouseEvent) {
+function onMove(e: PointerEvent) {
   target.x = e.clientX
   target.y = e.clientY
   if (smooth.x < 0) {
@@ -43,16 +43,16 @@ function tick(now: number) {
 
 export function subscribe(fn: Listener) {
   if (listeners.size === 0) {
-    addEventListener('mousemove', onMove)
-    document.addEventListener('mouseleave', onLeave)
+    addEventListener('pointermove', onMove)
+    document.addEventListener('pointerleave', onLeave)
   }
   listeners.add(fn)
   fn(smooth.x, smooth.y, target.x, target.y)
   return () => {
     listeners.delete(fn)
     if (listeners.size === 0) {
-      removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseleave', onLeave)
+      removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerleave', onLeave)
       cancelAnimationFrame(raf)
       raf = 0
     }
