@@ -1,0 +1,14 @@
+title: carbonadi
+description: 'A scroll-driven landing page for Carbonadi, an Italian superiore vodka, with an age gate and a full-screen film that follows the scroll.'
+medias:
+  - medias/4.mp4
+  - medias/5.mp4
+  - medias/6.mp4
+  - medias/1.jpg
+  - medias/2.jpg
+  - medias/3.jpg
+enterprise: 9p
+type: Web
+startDate: 2026-10
+endDate: 2026-12
+show: true

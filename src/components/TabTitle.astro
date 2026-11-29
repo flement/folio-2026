@@ -23,59 +23,7 @@ const { name } = Astro.props
     document.title = staticTitle
     if (reduceMotion.matches) return
 
-    let step = 0
-    let decodeTimer = 0
-    let cycleTimer = 0
-
-    const show = (suffix) => {
-      let frame = 0
-      clearInterval(decodeTimer)
-      decodeTimer = setInterval(() => {
-        frame++
-        const progress = frame / 8
-        const decoded = [...suffix]
-          .map((char) => {
-            if (char === ' ' || Math.random() < progress) return char
-            return glyphs[Math.floor(Math.random() * glyphs.length)]
-          })
-          .join('')
-        document.title = `${person} - ${decoded}`
-        if (frame >= 8) {
-          clearInterval(decodeTimer)
-          document.title = `${person} - ${suffix}`
-        }
-      }, 55)
-    }
-
-    const cycle = () => {
-      if (document.hidden) return
-      const suffixes = [...roles, `paris ${time.format(new Date())}`]
-      show(suffixes[step % suffixes.length])
-      step++
-    }
-
-    const start = () => {
-      clearInterval(cycleTimer)
-      cycle()
-      cycleTimer = setInterval(cycle, 6500)
-    }
-
-    start()
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        clearInterval(cycleTimer)
-        clearInterval(decodeTimer)
-      } else start()
-    })
-  })()
-</script>
-
-<script>
-  ;(() => {
     const links = document.querySelectorAll('link[rel~="icon"]')
-    if (!links.length) return
-
     const size = 32
     const cell = 4
     const art = ['........', '..cccc..', '.cccccc.', '.cwwwwc.', 'cwwlwwwc', 'cwwlwwwc', 'cwwwwwwc', 'pppppppp']
@@ -95,50 +43,94 @@ const { name } = Astro.props
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = size
     const ctx = canvas.getContext('2d')
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+
+    // The flan is eaten from the top and both sides in five big, uneven,
+    // pixelated circular bites, until nothing is left; then it respawns.
+    const INTACT_FRAMES = 18
+    const BITE_FRAMES = 4
+    const HOLD_FRAMES = 2
+    // [centerX, centerY, radius] in flan cells.
+    const BITES = [
+      [6.5, 1.5, 3.25],
+      [1.5, 0.5, 3],
+      [8, 4.5, 3.5],
+      [-1, 6, 3.5],
+      [4, 5, 4.5],
+    ]
+    const LOOP_FRAMES = INTACT_FRAMES + BITES.length * BITE_FRAMES + HOLD_FRAMES
+
     let frame = 0
-    let timer = 0
+    let eatTimer = 0
 
     const paint = () => {
       ctx.clearRect(0, 0, size, size)
-      // The flan dissolves and reforms on a short loop, like the title decode.
-      const phase = frame % 60
-      const noise = phase < 8 ? Math.sin((phase / 8) * Math.PI) * 0.65 : 0
+
+      const eatFrame = (frame % LOOP_FRAMES) - INTACT_FRAMES
+      const done = Math.max(0, Math.min(BITES.length, Math.floor(eatFrame / BITE_FRAMES) + 1))
+
       for (const [x, y, color] of pixels) {
-        if (Math.random() < 0.04 + noise) continue
+        let eaten = false
+        for (let i = 0; i < done && !eaten; i++) {
+          const [cx, cy, radius] = BITES[i]
+          eaten = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < radius
+        }
+        if (eaten) continue
         ctx.fillStyle = color
         ctx.fillRect(x * cell, y * cell, cell, cell)
       }
+
       const href = canvas.toDataURL('image/png')
       for (const link of links) {
         link.removeAttribute('type')
         link.href = href
       }
-      frame++
     }
 
-    const stop = () => {
-      clearInterval(timer)
-      timer = 0
-    }
-
-    const start = () => {
-      stop()
+    const eat = () => {
+      clearInterval(eatTimer)
+      frame = INTACT_FRAMES
       paint()
-      timer = setInterval(paint, 110)
+      eatTimer = setInterval(() => {
+        frame++
+        if (frame >= LOOP_FRAMES) {
+          frame = 0
+          clearInterval(eatTimer)
+        }
+        paint()
+      }, 110)
     }
 
-    if (reduce.matches || document.hidden) paint()
-    else start()
+    let step = 0
+    let decodeTimer = 0
 
-    reduce.addEventListener('change', () => {
-      stop()
-      if (reduce.matches) paint()
-      else if (!document.hidden) start()
-    })
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stop()
-      else if (!reduce.matches) start()
-    })
+    const show = (suffix) => {
+      let decodeFrame = 0
+      clearInterval(decodeTimer)
+      decodeTimer = setInterval(() => {
+        decodeFrame++
+        const progress = decodeFrame / 8
+        const decoded = [...suffix]
+          .map((char) => {
+            if (char === ' ' || Math.random() < progress) return char
+            return glyphs[Math.floor(Math.random() * glyphs.length)]
+          })
+          .join('')
+        document.title = `${person} - ${decoded}`
+        if (decodeFrame >= 8) {
+          clearInterval(decodeTimer)
+          document.title = `${person} - ${suffix}`
+        }
+      }, 55)
+    }
+
+    const cycle = () => {
+      const suffixes = [...roles, `paris ${time.format(new Date())}`]
+      show(suffixes[step % suffixes.length])
+      step++
+      eat()
+    }
+
+    cycle()
+    setInterval(cycle, 4500)
   })()
 </script>

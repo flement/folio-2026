@@ -1,11 +1,13 @@
-title: Boug World
+title: bougsworld
 description: 'An interactive installation for children at Grand Palais Augmenté, combining magnetic figurines with digital play.'
 medias:
-  - medias/1.jpeg
   - medias/2.mp4
   - medias/3.mp4
+  - medias/1.jpeg
   - medias/4.jpg
   - medias/5.jpg
 enterprise: Gobelins
-startDate: 2023-01
-endDate: 2023-06
+type: Installation
+startDate: 2023-04
+endDate: 2023-09
+show: true

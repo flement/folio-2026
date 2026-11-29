@@ -1,10 +1,11 @@
-title: The Worlds of Louis Vuitton and Yayoi Kusama
+title: the worlds of louis vuitton and yayoi kusama
 description: 'A web experience for the Louis Vuitton and Yayoi Kusama collaboration, developed at AKQA in 2023.'
 medias:
-  - medias/1.jpeg
-  - medias/2.jpeg
   - medias/3.mp4
   - medias/4.mp4
+  - medias/1.jpeg
+  - medias/2.jpeg
 enterprise: AKQA
 startDate: 2023-01
-endDate: 2023-02
+endDate: 2023-03
+show: true

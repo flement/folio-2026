@@ -52,8 +52,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 
 <div
   id={`project-${baseSlug}`}
-  class="group relative flex min-h-30 flex-col gap-2 self-start bg-white/95 p-4 outline outline-gray-200 backdrop-blur transition-shadow duration-300 hover:shadow-xl aria-expanded:shadow-xl max-lg:col-auto!"
-  style={`grid-column: ${startCol} / span ${span};`}
+  class="group relative flex h-[var(--closed-h)] flex-col gap-2 self-start overflow-clip [overflow-clip-margin:4px] bg-white/95 p-4 outline outline-gray-200 transition-[height,box-shadow] duration-300 ease-[steps(8,end)] hover:shadow-xl aria-expanded:h-[var(--open-h)] aria-expanded:shadow-xl max-lg:col-auto!"
+  style={`--closed-h: 120px; --open-h: 360px; grid-column: ${startCol} / span ${span};`}
   data-card
   data-slug={baseSlug}
   data-type={data.type ?? 'Web'}
@@ -62,7 +62,9 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   aria-expanded="false"
 >
   <div class="flex items-start justify-between gap-2">
-    <h3 class="m-0 text-sm font-bold">{data.title}</h3>
+    <h3 class="m-0 truncate text-sm font-bold" title={data.title}>
+      {data.title}
+    </h3>
     {data.link && (
       <a
         href={data.link}
@@ -85,67 +87,65 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       </a>
     )}
   </div>
-  <p class="m-0 text-xs">{data.description}</p>
+  <p class="m-0 line-clamp-2 min-h-8 text-xs group-aria-expanded:line-clamp-none" title={data.description}>
+    {data.description}
+  </p>
   <div class="pt-1 text-xs">
     {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
   </div>
   <!-- test DA : steps(8, end) sur l'ouverture ; remettre ease-out-expo pour revenir -->
   {gallery.length > 0 && (
-    <div
-      class="-mb-2 grid grid-rows-[0fr] overflow-hidden transition-[grid-template-rows,margin-bottom] duration-300 ease-[steps(8,end)] group-aria-expanded:mb-0 group-aria-expanded:grid-rows-[1fr]"
-      data-gallery
-    >
-      <div class="min-h-0">
-        <div class="relative">
-          <div class="flex items-center gap-2 overflow-x-auto" data-carousel>
-            {gallery.map(({ media, file }) => (
-              <div class="media-dither relative shrink-0">
-                {file!.kind === 'video' ? (
-                  <video
-                    src={file!.src as string}
-                    class="h-45 w-auto max-w-full"
-                    muted
-                    loop
-                    playsinline
-                    preload="metadata"
-                  />
-                ) : typeof file!.src === 'string' ? (
-                  <img src={file!.src} alt={`${data.title} - ${media}`} class="h-45 w-auto max-w-full" loading="lazy" />
-                ) : (
-                  <Image
-                    src={file!.src as ImageMetadata}
-                    alt={`${data.title} - ${media}`}
-                    class="h-45 w-auto max-w-full"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-          {gallery.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label="previous media"
-                class="marching-dots absolute! top-1/2 left-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
-                data-prev
-              >
-                <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
-                  <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                aria-label="next media"
-                class="marching-dots absolute! top-1/2 right-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
-                data-next
-              >
-                <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
-                  <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
-                </svg>
-              </button>
-            </>
-          )}
-        </div>
+    <div class="-mt-2 flex min-h-0 flex-1 overflow-hidden pt-2" data-gallery>
+      <div class="relative h-full w-full">
+        <div class="flex h-full items-start gap-2 overflow-x-auto" data-carousel></div>
+        <template data-gallery-template>
+          {gallery.map(({ media, file }) => (
+            <div class="media-dither relative shrink-0" style="height: var(--media-h, 232px)">
+              {file!.kind === 'video' ? (
+                <video
+                  src={file!.src as string}
+                  class="h-full w-auto max-w-full"
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                />
+              ) : typeof file!.src === 'string' ? (
+                <img src={file!.src} alt={`${data.title} - ${media}`} class="h-full w-auto max-w-full" loading="lazy" />
+              ) : (
+                <Image
+                  src={file!.src as ImageMetadata}
+                  alt={`${data.title} - ${media}`}
+                  class="h-full w-auto max-w-full"
+                />
+              )}
+            </div>
+          ))}
+        </template>
+        {gallery.length > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="previous media"
+              class="marching-dots absolute! top-1/2 left-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
+              data-prev
+            >
+              <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
+                <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="next media"
+              class="marching-dots absolute! top-1/2 right-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
+              data-next
+            >
+              <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
+                <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
+              </svg>
+            </button>
+          </>
+        )}
       </div>
     </div>
   )}
@@ -157,11 +157,49 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     if (!(card instanceof HTMLElement) || card.dataset.init) return
     card.dataset.init = '1'
     const track = card.querySelector('[data-carousel]')
-    const videos = card.querySelectorAll('video')
+    const template = card.querySelector('template[data-gallery-template]')
+    let mounted = false
+    const hydrate = () => {
+      if (mounted || !track || !template) return
+      mounted = true
+      track.append(template.content.cloneNode(true))
+      track.dispatchEvent(new Event('media-mounted', { bubbles: true }))
+      requestAnimationFrame(updateArrows)
+    }
+    const setMediaHeight = () => {
+      const description = card.querySelector('p')
+      const gallery = card.querySelector('[data-gallery]')
+      if (!description || !gallery) return
+      const styles = getComputedStyle(card)
+      const openH = parseFloat(styles.getPropertyValue('--open-h')) || 360
+      const closedH = parseFloat(styles.getPropertyValue('--closed-h')) || 120
+      const pad = parseFloat(getComputedStyle(gallery).paddingTop) || 0
+      const reserved = parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height
+      const probe = description.cloneNode(true)
+      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${description.clientWidth}px;min-height:0;display:block;overflow:visible;-webkit-line-clamp:unset;`
+      card.appendChild(probe)
+      const natural = probe.getBoundingClientRect().height
+      probe.remove()
+      const mediaH = Math.max(0, openH - closedH - (Math.max(reserved, natural) - reserved) - pad)
+      card.style.setProperty('--media-h', `${mediaH}px`)
+    }
+    card.addEventListener('card-open', () => {
+      setMediaHeight()
+      hydrate()
+    })
     const toggle = (open?: boolean) => {
       const next = open ?? card.getAttribute('aria-expanded') !== 'true'
+      if (next) {
+        document.querySelectorAll('[data-card][aria-expanded="true"]').forEach((other) => {
+          if (other === card) return
+          other.setAttribute('aria-expanded', 'false')
+          other.querySelectorAll('video').forEach((video) => video.pause())
+        })
+        setMediaHeight()
+        hydrate()
+      }
       card.setAttribute('aria-expanded', String(next))
-      videos.forEach((video) => (next ? video.play().catch(() => {}) : video.pause()))
+      card.querySelectorAll('video').forEach((video) => (next ? video.play().catch(() => {}) : video.pause()))
       play(next ? 'open' : 'close')
     }
     card.addEventListener('click', (e) => {
@@ -205,9 +243,6 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     updateArrows()
     window.addEventListener('load', updateArrows)
     window.addEventListener('resize', updateArrows)
-    card.querySelector('[data-gallery]')?.addEventListener('transitionend', (e) => {
-      if (e instanceof TransitionEvent && e.propertyName === 'grid-template-rows') updateArrows()
-    })
     const step = () => track.clientWidth + 8
     card?.querySelector('[data-prev]')?.addEventListener('click', (e) => {
       e.stopPropagation()
@@ -237,7 +272,16 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     ctx.drawImage(src, 0, 0, out.width, out.height)
   }
 
-  document.querySelectorAll('.media-dither').forEach((wrap) => {
+  function initDither(root: ParentNode) {
+    root.querySelectorAll('.media-dither').forEach(dither)
+  }
+
+  document.addEventListener('media-mounted', (e) => {
+    if (e.target instanceof Element) initDither(e.target)
+  })
+  initDither(document)
+
+  function dither(wrap: Element) {
     if (!(wrap instanceof HTMLElement) || wrap.dataset.dithered) return
     wrap.dataset.dithered = '1'
     const img = wrap.querySelector('img')
@@ -296,5 +340,5 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       } else if (!video.paused || video.autoplay) video.addEventListener('loadeddata', loop, { once: true })
       else video.addEventListener('loadeddata', draw, { once: true })
     }
-  })
+  }
 </script>

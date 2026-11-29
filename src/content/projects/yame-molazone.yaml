@@ -1,10 +1,11 @@
-title: Yamê - Molazone
+title: yamê - molazone
 description: "An immersive 3D website built around Yamê's album ÉBĒM, where users ride through a desert, a forest, and the king's palace."
 medias:
-  - medias/1.jpg
   - medias/2.mp4
   - medias/3.mp4
   - medias/4.mp4
+  - medias/1.jpg
 enterprise: 9p
 startDate: 2025-01
 endDate: 2025-06
+show: true

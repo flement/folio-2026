@@ -1,0 +1,10 @@
+title: cora
+description: 'The web MVP for Cora: a WebGL onboarding flow with splash, sign-up, signal selection and guided sessions.'
+medias:
+  - medias/1.jpg
+  - medias/2.jpg
+enterprise: Freelance
+type: Web
+startDate: 2026-01
+endDate: 2026-03
+show: true

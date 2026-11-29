@@ -1,12 +1,13 @@
-title: A Journey to the Unknown
+title: a journey to the unknown
 description: 'An immersive AI-powered storytelling experience created at AKQA, where users follow their instinct to generate unique stories with multiple endings and characters.'
 medias:
-  - medias/1.png
   - medias/2.mp4
   - medias/3.mp4
   - medias/4.mp4
   - medias/5.mp4
   - medias/6.mp4
+  - medias/1.png
 enterprise: AKQA
-startDate: 2023-01
-endDate: 2023-01
+startDate: 2022-10
+endDate: 2022-12
+show: true

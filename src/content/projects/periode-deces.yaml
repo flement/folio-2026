@@ -1,12 +1,14 @@
-title: Période décès
+title: période décès
 description: 'A parodic arcade game inspired by The Wolf of Wall Street, where you play a new startup employee trying to survive increasingly oppressive tasks.'
 medias:
-  - medias/1.jpg
   - medias/2.mp4
   - medias/3.mp4
   - medias/4.mp4
   - medias/5.mp4
   - medias/6.mp4
+  - medias/1.jpg
 enterprise: Gobelins
-startDate: 2025-01
-endDate: 2025-06
+type: Game
+startDate: 2024-07
+endDate: 2024-12
+show: true

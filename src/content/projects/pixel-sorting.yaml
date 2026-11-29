@@ -1,9 +1,12 @@
-title: Pixel Sorting
+title: pixel sorting
 description: 'A pixel sorting tool that rearranges pixels by luminosity, using a mask to create a double-exposure effect where the original image shows through.'
 medias:
-  - medias/1.png
   - medias/2.mp4
   - medias/3.mp4
-enterprise: Freelance
-startDate: 2023-01
-endDate: 2023-06
+  - medias/1.png
+link: https://github.com/flement/pixel-sorting-glsl
+enterprise: Gobelins
+type: Tool
+startDate: 2024-07
+endDate: 2024-12
+show: true

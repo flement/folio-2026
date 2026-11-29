@@ -24,6 +24,16 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
 </fieldset>
 
 <style is:global>
+  /* Filtering highlights in place: the timeline keeps every card and every gap. */
+  [data-card].is-dimmed,
+  [data-index-target].is-dimmed {
+    opacity: 0.35;
+    filter: grayscale(1);
+    transition:
+      opacity 180ms ease,
+      filter 180ms ease;
+  }
+
   [data-type-frame] {
     position: absolute;
     z-index: 20;
@@ -78,17 +88,28 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
   const applyFilter = () => {
     const checked = document.querySelector('[data-type-toggle]:checked')
     const active = checked instanceof HTMLInputElement ? checked.value : ''
-    document.querySelectorAll('[data-enterprise-row]').forEach((row) => {
-      if (!(row instanceof HTMLElement)) return
-      let visible = 0
-      row.querySelectorAll('[data-card]').forEach((card) => {
-        if (!(card instanceof HTMLElement)) return
-        const hit = !active || (card.dataset.type ?? 'Web') === active
-        card.classList.toggle('hidden', !hit)
-        if (hit) visible++
-      })
-      row.classList.toggle('hidden', visible === 0)
+    document.querySelectorAll<HTMLElement>('[data-card]').forEach((card) => {
+      const hit = !active || (card.dataset.type ?? 'Web') === active
+      card.classList.toggle('is-dimmed', !hit)
+      card.inert = !hit
     })
+    document.querySelectorAll<HTMLElement>('[data-index-target]').forEach((item) => {
+      const hit = !active || (item.dataset.type ?? 'Web') === active
+      item.classList.toggle('is-dimmed', !hit)
+    })
+    // The matches can sit years away from the current scroll position.
+    if (active) {
+      document.querySelector<HTMLElement>('[data-card]:not(.is-dimmed)')?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'nearest',
+        inline: 'center',
+      })
+      const list = document.querySelector<HTMLElement>('[data-index-list]')
+      const first = list?.querySelector<HTMLElement>('[data-index-target]:not(.is-dimmed)')
+      if (list && first) {
+        list.scrollTop = first.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+      }
+    }
   }
   labels.forEach((label) => {
     label.addEventListener('mouseenter', () => {

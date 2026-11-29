@@ -1,0 +1,11 @@
+title: crushboom
+description: 'A Valentine card generator built around a giant jewel heart: write a message, hide it behind a link and send it to your crush.'
+medias:
+  - medias/2.mp4
+  - medias/1.jpg
+link: https://santa-boooble.vercel.app
+enterprise: Gobelins
+type: Web
+startDate: 2025-01
+endDate: 2025-03
+show: true

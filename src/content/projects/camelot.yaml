@@ -1,0 +1,11 @@
+title: camelot
+description: 'A WebGL map explorer for a video game world, moving between the whole of Azeroth and regional maps while leaving memory pins.'
+medias:
+  - medias/1.jpg
+  - medias/2.jpg
+  - medias/3.jpg
+enterprise: 9p
+type: Web
+startDate: 2026-07
+endDate: 2026-08
+show: false

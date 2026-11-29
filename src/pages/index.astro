@@ -6,13 +6,17 @@ import ProjectIndex from '../components/ProjectIndex.astro'
 import { getCollection } from 'astro:content'
 import formatMonth from '../utils/formatMonth.ts'
 
-const projects = (await getCollection('projects')).sort((a, b) => b.data.endDate.getTime() - a.data.endDate.getTime())
+const projects = (await getCollection('projects'))
+  .filter((project) => project.data.show)
+  .sort((a, b) => b.data.endDate.getTime() - a.data.endDate.getTime())
 
-const allDates = projects.flatMap((p) => [p.data.startDate, p.data.endDate])
+const allDates = projects.length ? projects.flatMap((p) => [p.data.startDate, p.data.endDate]) : [new Date()]
 const minDate = new Date(Math.min(...allDates.map((d) => d.getTime())))
 const maxDate = new Date(Math.max(...allDates.map((d) => d.getTime())))
 
-const enterprises = ['9p', 'Freelance', 'Gobelins', 'AKQA'].filter((e) => projects.some((p) => p.data.enterprise === e))
+const enterprises = ['9p', 'Résidence Principale', 'Freelance', 'Gobelins', 'AKQA', 'MMI'].filter((e) =>
+  projects.some((p) => p.data.enterprise === e),
+)
 
 const types = ['Web', 'Installation', 'Game', 'Tool'].filter((t) => projects.some((p) => p.data.type === t))
 
@@ -22,9 +26,9 @@ const MIN_SPAN = 3
 
 function getMonthsBetween(start: Date, end: Date) {
   const months = []
-  const current = new Date(start)
-  current.setDate(1)
-  while (current <= end) {
+  const current = new Date(start.getFullYear(), start.getMonth(), 1)
+  const last = new Date(end.getFullYear(), end.getMonth(), 1)
+  while (current <= last) {
     months.push(new Date(current))
     current.setMonth(current.getMonth() + 1)
   }
@@ -32,11 +36,18 @@ function getMonthsBetween(start: Date, end: Date) {
 }
 
 const allMonths = getMonthsBetween(minDate, maxDate).reverse()
-// Short projects are widened to MIN_SPAN, so the ruler needs that many months
-// past the oldest project or the last cards would fall out of the grid.
-for (let i = 1; i < MIN_SPAN; i++) {
-  const month = new Date(minDate.getFullYear(), minDate.getMonth() - i, 1)
-  allMonths.push(month)
+// Short projects are widened to MIN_SPAN, so the ruler only needs extra months
+// when one of them is shorter than that.
+const needsPadding = projects.some((project) => {
+  const { startDate, endDate } = project.data
+  const months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + endDate.getMonth() - startDate.getMonth() + 1
+  return months < MIN_SPAN
+})
+if (needsPadding) {
+  for (let i = 1; i < MIN_SPAN; i++) {
+    const month = new Date(minDate.getFullYear(), minDate.getMonth() - i, 1)
+    allMonths.push(month)
+  }
 }
 
 function getColumnForDate(date: Date) {
@@ -68,17 +79,17 @@ const index = projects.map((project) => ({
     <div class="flex min-h-fit min-w-fit flex-col max-lg:min-w-0">
       <div class="sticky top-20 z-10 hidden h-9 lg:flex">
         <div
-          class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold backdrop-blur"
+          class="sticky left-0 z-10 w-30 shrink-0 border-r border-gray-200 bg-white/95 p-2 font-bold"
           data-board-origin
         ></div>
         {allMonths.map((month) => (
-          <div class="w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black backdrop-blur">
+          <div class="w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black">
             {formatMonth(month)}
           </div>
         ))}
       </div>
 
-      <div class="flex items-baseline justify-between border-b border-gray-200 bg-white/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div class="flex items-baseline justify-between border-b border-gray-200 bg-white/95 px-3 py-2 lg:hidden">
         <h2 class="m-0 text-sm font-bold">
           projects&nbsp;<span class="font-normal text-gray-500">({projects.length})</span>
         </h2>
@@ -91,11 +102,11 @@ const index = projects.map((project) => ({
         const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
         return (
           <div class="flex gap-0 max-lg:flex-col" data-enterprise-row>
-            <div class="sticky left-0 z-10 w-30 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black backdrop-blur max-lg:top-20 max-lg:w-auto">
+            <div class="sticky left-0 z-10 flex w-30 shrink-0 items-center border-r border-b border-gray-200 bg-white/95 p-2 font-semibold text-black max-lg:top-20 max-lg:w-auto">
               <span class="sticky top-29 max-lg:static">{enterprise}</span>
             </div>
             <div
-              class="grid flex-1 max-lg:grid-cols-1!"
+              class="grid flex-1 grid-flow-row-dense max-lg:grid-cols-1!"
               data-months-grid
               style={`grid-template-columns: repeat(${allMonths.length}, 7.5rem)`}
             >

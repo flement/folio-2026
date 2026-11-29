@@ -39,7 +39,7 @@ const range = (start: Date, end: Date) => {
 
 <aside
   id="project-index"
-  class="ease-out-expo invisible fixed top-20 right-0 bottom-0 z-40 flex w-80 max-w-[90vw] translate-x-full flex-col border-l border-gray-200 bg-white/95 opacity-0 backdrop-blur transition-[transform,opacity,visibility] duration-300 data-[open=true]:visible data-[open=true]:translate-x-0 data-[open=true]:opacity-100"
+  class="invisible fixed top-20 right-0 bottom-0 z-40 flex w-80 max-w-[90vw] translate-x-full flex-col border-l border-gray-200 bg-white/95 backdrop-blur transition-[translate,visibility] duration-300 ease-[steps(8,end)] data-[open=true]:visible data-[open=true]:translate-x-0"
   aria-hidden="true"
   aria-label="Project index"
   data-index-panel
@@ -57,7 +57,7 @@ const range = (start: Date, end: Date) => {
       close
     </button>
   </div>
-  <div class="min-h-0 flex-1 overflow-y-auto">
+  <div class="min-h-0 flex-1 overflow-y-auto" data-index-list>
     {years.map((year) => (
       <section>
         <h3 class="sticky top-0 m-0 border-b border-gray-200 bg-white/95 px-3 py-1 text-[10px] font-normal text-gray-500 backdrop-blur">
@@ -72,6 +72,7 @@ const range = (start: Date, end: Date) => {
                   type="button"
                   class="group flex w-full cursor-pointer flex-col items-start gap-0.5 border-b border-gray-100 px-3 py-2 text-left hover:bg-gray-50"
                   data-index-target={project.slug}
+                  data-type={project.type ?? 'Web'}
                 >
                   <span class="marching-dots text-sm font-bold">{project.title}</span>
                   <span class="text-[10px] leading-3 text-gray-500">
@@ -104,6 +105,10 @@ const range = (start: Date, end: Date) => {
   @media (prefers-reduced-motion: reduce) {
     [data-card].is-found::after {
       animation: none;
+    }
+
+    [data-index-panel] {
+      transition: none;
     }
   }
 </style>
@@ -158,6 +163,7 @@ const range = (start: Date, end: Date) => {
           other.querySelectorAll('video').forEach((video) => video.pause())
         })
         card.classList.add('is-jumping')
+        card.dispatchEvent(new Event('card-open'))
         card.setAttribute('aria-expanded', 'true')
         card.classList.remove('is-found')
         void card.offsetHeight

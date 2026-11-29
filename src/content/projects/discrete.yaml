@@ -1,9 +1,11 @@
-title: Discrete
-description: A simple grid-based tool to manage projects for a French music studio directed by Yuksek.
+title: discrete
+description: 'A simple grid-based tool to manage projects for a French music studio directed by Yuksek.'
 medias:
-  - medias/1.jpg
   - medias/2.mp4
+  - medias/1.jpg
 enterprise: 9p
-startDate: 2026-01
-endDate: 2026-06
+type: Web
+startDate: 2025-07
+endDate: 2025-09
 link: https://discrete.paris/
+show: true

@@ -1,0 +1,12 @@
+title: grant's hellday
+description: 'A pixel-art tower defense game made for the Jeux Vidéo et Expérience(s) 2021/2022 selection, where a mad engineer protects his house from Halloween monsters.'
+medias:
+  - medias/1.jpg
+  - medias/2.jpg
+  - medias/3.jpg
+link: https://clement-le-flan.itch.io/grants-hellday
+enterprise: MMI
+type: Game
+startDate: 2022-10
+endDate: 2022-12
+show: true
