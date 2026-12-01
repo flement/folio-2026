@@ -1,10 +1,10 @@
 title: cosmo av
 description: 'A portfolio for Cosmo AV, a video mapping and monumental projection studio, with an image-led showcase of its large-scale shows.'
 medias:
-  - medias/4.mp4
   - medias/1.jpg
   - medias/2.jpg
   - medias/3.jpg
+  - medias/4.mp4
 link: https://cosmo-av.webflow.io
 enterprise: 9p
 type: Web

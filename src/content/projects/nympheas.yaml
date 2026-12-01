@@ -1,0 +1,12 @@
+title: nymphéas
+description: 'An immersive WebGL walk through Monet''s Water Lilies, moving from the Orangerie room into the painted pond itself.'
+medias:
+  - medias/1.jpg
+  - medias/2.jpg
+  - medias/3.jpg
+link: https://nympheas.vercel.app
+enterprise: Gobelins
+type: Web
+startDate: 2023-03
+endDate: 2023-03
+show: true

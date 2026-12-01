@@ -25,7 +25,7 @@ const range = (start: Date, end: Date) => {
 
 <button
   type="button"
-  class="marching-dots fixed top-32 right-0 z-30 hidden cursor-pointer flex-col items-center gap-2 border border-r-0 border-gray-200 bg-white/95 px-2 py-3 text-[10px] backdrop-blur lg:flex"
+  class="marching-dots fixed top-32 right-0 z-30 hidden cursor-pointer flex-col items-center gap-2 border border-r-0 border-gray-200 bg-white/95 px-2 py-3 text-[10px] lg:flex"
   aria-expanded="false"
   aria-controls="project-index"
   aria-label="Open the project index"
@@ -35,11 +35,11 @@ const range = (start: Date, end: Date) => {
   <span class="tabular-nums">[{projects.length}]</span>
 </button>
 
-<div class="fixed inset-0 z-30 bg-white/20 backdrop-blur-[1px]" hidden data-index-backdrop></div>
+<div class="fixed inset-0 z-30 bg-white/20" hidden data-index-backdrop></div>
 
 <aside
   id="project-index"
-  class="invisible fixed top-20 right-0 bottom-0 z-40 flex w-80 max-w-[90vw] translate-x-full flex-col border-l border-gray-200 bg-white/95 backdrop-blur transition-[translate,visibility] duration-300 ease-[steps(8,end)] data-[open=true]:visible data-[open=true]:translate-x-0"
+  class="invisible fixed top-20 right-0 bottom-0 z-40 flex w-80 max-w-[90vw] translate-x-full flex-col border-l border-gray-200 bg-white/95 transition-[translate,visibility] duration-300 ease-[steps(8,end)] data-[open=true]:visible data-[open=true]:translate-x-0"
   aria-hidden="true"
   aria-label="Project index"
   data-index-panel
@@ -60,7 +60,7 @@ const range = (start: Date, end: Date) => {
   <div class="min-h-0 flex-1 overflow-y-auto" data-index-list>
     {years.map((year) => (
       <section>
-        <h3 class="sticky top-0 m-0 border-b border-gray-200 bg-white/95 px-3 py-1 text-[10px] font-normal text-gray-500 backdrop-blur">
+        <h3 class="sticky top-0 m-0 border-b border-gray-200 bg-white/95 px-3 py-1 text-[10px] font-normal text-gray-500">
           {year}
         </h3>
         <ul class="m-0 list-none p-0">

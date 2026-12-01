@@ -102,10 +102,17 @@ const { name } = Astro.props
 
     let step = 0
     let decodeTimer = 0
+    let current = ''
 
     const show = (suffix) => {
-      let decodeFrame = 0
+      current = suffix
       clearInterval(decodeTimer)
+      // Hidden tabs throttle timers to 1s, which breaks the 55ms scramble.
+      if (document.hidden) {
+        document.title = `${person} - ${suffix}`
+        return
+      }
+      let decodeFrame = 0
       decodeTimer = setInterval(() => {
         decodeFrame++
         const progress = decodeFrame / 8
@@ -129,6 +136,12 @@ const { name } = Astro.props
       step++
       eat()
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return
+      clearInterval(decodeTimer)
+      document.title = `${person} - ${current}`
+    })
 
     cycle()
     setInterval(cycle, 4500)

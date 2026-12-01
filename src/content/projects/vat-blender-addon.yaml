@@ -1,11 +1,11 @@
 title: vat blender addon
 description: 'A Blender plugin that generates Vertex Animation Textures from animated meshes to simplify complex animation exports to Three.js.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 link: https://github.com/flement/VAT-blender-addon
 enterprise: Résidence Principale
 type: Tool
-startDate: 2026-01
-endDate: 2026-06
+startDate: 2025-04
+endDate: 2025-08
 show: true

@@ -1,0 +1,11 @@
+title: dior - the atelier of dreams
+description: 'A 3D Christmas gift experience for Dior in the Tuileries garden: choose a recipient, then explore the snowy park and spin the Atelier of Dreams carousel.'
+medias:
+  - medias/1.jpg
+  - medias/3.mp4
+  - medias/2.jpg
+link: https://akqa-paris-par-dior-xmas.vercel.app
+enterprise: AKQA
+startDate: 2023-06
+endDate: 2023-08
+show: true

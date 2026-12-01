@@ -3,6 +3,7 @@ description: 'The web MVP for Cora: a WebGL onboarding flow with splash, sign-up
 medias:
   - medias/1.jpg
   - medias/2.jpg
+link: https://app.corazone.ai
 enterprise: Freelance
 type: Web
 startDate: 2026-01

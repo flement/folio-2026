@@ -1,9 +1,9 @@
 title: ricky
 description: 'A parody AI companion designed to help you make jokes and fit in socially, approved by the greatest experts.'
 medias:
+  - medias/1.jpg
   - medias/2.mp4
   - medias/3.mp4
-  - medias/1.jpg
 enterprise: 9p
 startDate: 2024-07
 endDate: 2024-12

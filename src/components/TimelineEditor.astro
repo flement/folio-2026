@@ -1,0 +1,293 @@
+---
+// Dev-only timeline editing: drag a card to move it in time or to another
+// enterprise row, drag its edges to change its start/end date. The Vite
+// middleware in astro.config.mjs writes the changes back to the project YAML.
+---
+
+<script>
+  const MIN_SPAN = 3
+  const monthIndex = (key: string) => {
+    const [year, month] = key.split('-').map(Number)
+    return year * 12 + month - 1
+  }
+  const monthKey = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
+
+  type Mode = 'move' | 'start' | 'end'
+
+  type DragState = {
+    mode: Mode
+    pointerId: number
+    x: number
+    startMonth: number
+    endMonth: number
+    endMonthOrigin: number
+    startColumn: number
+    columns: number
+    columnWidth: number
+    nextStart: number
+    nextEnd: number
+    originalStyle: string
+    dropRow: HTMLElement | null
+  }
+
+  if (import.meta.env.DEV) {
+    let drag: DragState | null = null
+    let label: HTMLDivElement | null = null
+
+    // Same dev affordance as the grid Tweakpane: hidden until Shift+H.
+    // Kept in sessionStorage because saving a drag reloads the page.
+    const EDITOR_KEY = 'timeline-editor-on'
+    if (sessionStorage.getItem(EDITOR_KEY)) document.body.classList.add('timeline-editor-on')
+
+    window.addEventListener('keydown', (event) => {
+      if (drag || !event.shiftKey || event.key.toLowerCase() !== 'h') return
+      const on = document.body.classList.toggle('timeline-editor-on')
+      sessionStorage.setItem(EDITOR_KEY, on ? '1' : '')
+    })
+
+    const setLabel = (text: string, x: number, y: number) => {
+      label ??= Object.assign(document.createElement('div'), { className: 'timeline-edit-label' })
+      if (!label.isConnected) document.body.append(label)
+      label.textContent = text
+      label.style.left = `${x + 12}px`
+      label.style.top = `${y + 12}px`
+      label.hidden = false
+    }
+
+    const hideLabel = () => {
+      if (label) label.hidden = true
+    }
+
+    const setDropRow = (next: HTMLElement | null) => {
+      document
+        .querySelectorAll('.timeline-edit-row')
+        .forEach((element) => element.classList.remove('timeline-edit-row'))
+      next?.classList.add('timeline-edit-row')
+    }
+
+    const rowFromPoint = (x: number, y: number) => {
+      for (const element of document.elementsFromPoint(x, y)) {
+        const row = element.closest<HTMLElement>('[data-enterprise-row]')
+        if (row) return row
+      }
+      return null
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-card][data-start-date][data-end-date]').forEach((card) => {
+      const grid = card.closest<HTMLElement>('[data-months-grid]')
+      const row = card.closest<HTMLElement>('[data-enterprise-row]')
+      if (!grid || !row) return
+
+      const metrics = () => {
+        const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean)
+        return { columns: tracks.length, columnWidth: parseFloat(tracks[0]) || 140 }
+      }
+
+      const stop = () => {
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', end)
+        window.removeEventListener('pointercancel', cancel)
+        window.removeEventListener('keydown', onKey)
+        hideLabel()
+        setDropRow(null)
+      }
+
+      const cancel = () => {
+        if (!drag) return
+        card.setAttribute('style', drag.originalStyle)
+        drag = null
+        stop()
+      }
+
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') cancel()
+      }
+
+      const save = async (payload: Record<string, string>, originalStyle: string) => {
+        try {
+          const response = await fetch('/__timeline-edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slug: card.dataset.slug, ...payload }),
+          })
+          if (!response.ok) throw new Error(await response.text())
+          // The content layer picks the YAML change up asynchronously; reload after it.
+          window.setTimeout(() => location.reload(), 250)
+        } catch (error) {
+          card.setAttribute('style', originalStyle)
+          alert(error instanceof Error ? error.message : String(error))
+        }
+      }
+
+      const end = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.pointerId) return
+        const state = drag
+        drag = null
+        stop()
+        if (state.nextStart === state.startMonth && state.nextEnd === state.endMonth && !state.dropRow) {
+          card.setAttribute('style', state.originalStyle)
+          return
+        }
+        const payload: Record<string, string> = {
+          startDate: monthKey(state.nextStart),
+          endDate: monthKey(state.nextEnd),
+        }
+        if (state.dropRow?.dataset.enterprise) payload.enterprise = state.dropRow.dataset.enterprise
+        void save(payload, state.originalStyle)
+      }
+
+      const move = (event: PointerEvent) => {
+        if (!drag || event.pointerId !== drag.pointerId) return
+        const shift = -Math.round((event.clientX - drag.x) / drag.columnWidth)
+        let start = drag.startMonth
+        let end = drag.endMonth
+        if (drag.mode === 'move') {
+          start += shift
+          end += shift
+        } else if (drag.mode === 'start') {
+          start = Math.min(drag.startMonth + shift, drag.endMonth)
+        } else {
+          end = Math.max(drag.endMonth + shift, drag.startMonth)
+        }
+        drag.nextStart = start
+        drag.nextEnd = end
+
+        const column = drag.startColumn - (end - drag.endMonthOrigin)
+        const left = Math.min(Math.max(column, 1), drag.columns)
+        const span = Math.min(Math.max(MIN_SPAN, end - start + 1), drag.columns - left + 1)
+        card.style.gridColumn = `${left} / span ${span}`
+
+        const target = rowFromPoint(event.clientX, event.clientY)
+        drag.dropRow = target && target !== row ? target : null
+        setDropRow(drag.dropRow)
+
+        setLabel(`${monthKey(start)} → ${monthKey(end)}`, event.clientX, event.clientY)
+      }
+
+      const start = (event: PointerEvent, mode: Mode) => {
+        if (event.button !== 0 || drag) return
+        const { columns, columnWidth } = metrics()
+        if (columns < 2) return
+        event.preventDefault()
+        event.stopPropagation()
+        const handle = event.currentTarget as HTMLElement
+        const startMonth = monthIndex(card.dataset.startDate!)
+        const endMonth = monthIndex(card.dataset.endDate!)
+        drag = {
+          mode,
+          pointerId: event.pointerId,
+          x: event.clientX,
+          startMonth,
+          endMonth,
+          endMonthOrigin: endMonth,
+          startColumn: parseInt(card.style.gridColumnStart, 10),
+          columns,
+          columnWidth,
+          nextStart: startMonth,
+          nextEnd: endMonth,
+          originalStyle: card.getAttribute('style') ?? '',
+          dropRow: null,
+        }
+        handle.setPointerCapture(event.pointerId)
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', end)
+        window.addEventListener('pointercancel', cancel)
+        window.addEventListener('keydown', onKey)
+      }
+
+      const addHandle = (mode: Mode, title: string, className: string) => {
+        const handle = document.createElement('div')
+        handle.className = className
+        handle.title = title
+        handle.setAttribute('aria-hidden', 'true')
+        handle.addEventListener('pointerdown', (event) => start(event, mode))
+        handle.addEventListener('click', (event) => event.stopPropagation())
+        card.append(handle)
+      }
+
+      addHandle('move', 'move project in time (or to another row)', 'timeline-edit-move')
+      addHandle('end', 'drag to change end date', 'timeline-edit-edge timeline-edit-edge-left')
+      addHandle('start', 'drag to change start date', 'timeline-edit-edge timeline-edit-edge-right')
+    })
+  }
+</script>
+
+<style is:inline>
+  .timeline-edit-move,
+  .timeline-edit-edge {
+    display: none;
+  }
+  .timeline-edit-move {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    z-index: 20;
+    width: 40px;
+    height: 16px;
+    translate: -50% 0;
+    cursor: grab;
+    touch-action: none;
+  }
+  .timeline-edit-move:active {
+    cursor: grabbing;
+  }
+  .timeline-edit-move::before {
+    content: '';
+    position: absolute;
+    inset: 6px 12px;
+    background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
+    background-size: 4px 4px;
+    opacity: 0.35;
+  }
+  .timeline-edit-move:hover::before {
+    opacity: 0.8;
+  }
+  .timeline-edit-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    width: 8px;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .timeline-edit-edge-left {
+    left: 0;
+  }
+  .timeline-edit-edge-right {
+    right: 0;
+  }
+  .timeline-edit-edge::after {
+    content: '';
+    position: absolute;
+    inset: 20% 2px;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .timeline-edit-edge:hover::after {
+    opacity: 0.35;
+  }
+  .timeline-edit-row {
+    outline: 2px dashed rgb(220 38 38 / 0.5);
+    outline-offset: -2px;
+  }
+  .timeline-edit-label {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    padding: 2px 6px;
+    border: 1px solid currentColor;
+    background: white;
+    color: black;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (width >= 64rem) {
+    body.timeline-editor-on .timeline-edit-move,
+    body.timeline-editor-on .timeline-edit-edge {
+      display: block;
+    }
+  }
+</style>

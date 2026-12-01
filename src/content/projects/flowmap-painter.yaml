@@ -1,11 +1,11 @@
 title: flow map studio
 description: 'A browser-based flow map painter with brushes, Bézier paths and geometric constraints, exporting RGB maps ready for shader distortion.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 link: https://flowmap-painter.residenceprincipale.net
 enterprise: Résidence Principale
 type: Tool
-startDate: 2026-07
-endDate: 2026-09
+startDate: 2026-05
+endDate: 2026-07
 show: true

@@ -1,8 +1,8 @@
 title: three.js vite starter
 description: 'A Three.js and Vite starter with scene switching, a Tweakpane debug panel, glTF cloning, positional audio and material helpers.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 link: https://threejs-vite-starter.vercel.app/#debug
 enterprise: Freelance
 type: Tool

@@ -1,0 +1,15 @@
+title: kurt
+description: 'An interactive narrative experience where you play Kurt, a six-year-old who wanders the Bordeaux Museum of Fine Arts and builds his own artwork from the paintings he collects.'
+medias:
+  - medias/1.jpg
+  - medias/2.jpg
+  - medias/3.jpg
+  - medias/4.jpg
+  - medias/5.mp4
+  - medias/6.mp4
+link: https://kurt--interactive.vercel.app/
+enterprise: MMI
+type: Game
+startDate: 2022-04
+endDate: 2022-06
+show: true

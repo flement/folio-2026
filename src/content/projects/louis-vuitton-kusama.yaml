@@ -1,11 +1,13 @@
 title: the worlds of louis vuitton and yayoi kusama
 description: 'A web experience for the Louis Vuitton and Yayoi Kusama collaboration, developed at AKQA in 2023.'
 medias:
+  - medias/2.jpeg
   - medias/3.mp4
   - medias/4.mp4
-  - medias/1.jpeg
-  - medias/2.jpeg
+  - medias/5.png
+  - medias/6.png
+link: https://lv-kusama-teasing.netlify.app
 enterprise: AKQA
-startDate: 2023-01
-endDate: 2023-03
+startDate: 2023-03
+endDate: 2023-05
 show: true

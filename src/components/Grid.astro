@@ -18,6 +18,10 @@
     const gl = canvas.getContext('webgl')
     if (!gl) return
 
+    // Grid cell in CSS px; a sub-cell is a tenth of it. Keep in sync with the
+    // timeline column width in index.astro.
+    const CELL = 140
+
     const vs = `
       attribute vec2 position;
       void main() { gl_Position = vec4(position, 0.0, 1.0); }
@@ -77,7 +81,6 @@
       uniform float dashDuty;
       uniform float dashOn;
       uniform sampler2D water;
-      uniform vec2 res;
       uniform vec2 texPx;
       uniform float wThresh;
       vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
@@ -120,7 +123,8 @@
         vec2 hoverSub = floor((mouse - hoverCell * cellSize) / subSize);
         vec2 fragSub = floor(cellPos / subSize);
         float hover = (all(greaterThanEqual(mouse, vec2(0.0))) && all(equal(cellId, hoverCell)) && all(equal(fragSub, hoverSub))) ? 1.0 : 0.0;
-        vec2 wUv = vec2((gl_FragCoord.x + scroll.x) / texPx.x, 1.0 - ((res.y - gl_FragCoord.y) + scroll.y) / texPx.y);
+        vec2 wPos = vec2(origin, originY) + cellId * cellSize + fragSub * subSize + subSize * 0.5;
+        vec2 wUv = vec2(wPos.x / texPx.x, 1.0 - wPos.y / texPx.y);
         float h = texture2D(water, wUv).r * 2.0 - 1.0;
         float rippleA = step(wThresh, abs(h));
         vec2 g = cellId * (cellSize / subSize) + fragSub;
@@ -276,7 +280,7 @@
     let followScroll = true
     let originX = 0
     let originY = 0
-    let subPx = 12
+    let subPx = CELL / 10
 
     subscribe((_x, _y, rawX, rawY) => {
       if (rawX !== prevRawX || rawY !== prevRawY) {
@@ -311,7 +315,7 @@
       const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
       originX = followScroll ? (gridRect?.left ?? 0) + scrollX : 0
       originY = followScroll ? (gridRect?.top ?? 0) + scrollY : 0
-      subPx = (120 * dpr) / 10
+      subPx = (CELL * dpr) / 10
       const pageW = (followScroll ? Math.max(innerWidth, document.documentElement.scrollWidth || 0) : innerWidth) * dpr
       const pageH =
         (followScroll ? Math.max(innerHeight, document.documentElement.scrollHeight || 0) : innerHeight) * dpr
@@ -394,7 +398,7 @@
     gl.enable(gl.BLEND)
     resize()
 
-    // Grid pixels are the 12px sub-cells; one water texel is the same size (subPx),
+    // Grid pixels are the sub-cells; one water texel is the same size (subPx),
     // so a drop creates a disc of grid pixels of radius r around its centre.
     function countDropPixels(u: number, v: number, r: number) {
       const gx = (u * texW - originX * dpr) / subPx
@@ -530,7 +534,7 @@
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
-      const cs = 120 * dpr
+      const cs = CELL * dpr
       setUniforms(programInfo, {
         mouse: [mouse.x, mouse.y],
         cellSize: cs,
@@ -539,7 +543,6 @@
         viewH: innerHeight * dpr,
         origin: followScroll ? originX * dpr : 0,
         originY: followScroll ? originY * dpr : 0,
-        res: [canvas.width, canvas.height],
         texPx: [texW, texH],
         wThresh: P.thresh2,
         time: now / 1000,

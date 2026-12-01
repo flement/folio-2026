@@ -1,9 +1,9 @@
 title: cocotte communication
 description: 'A portfolio for Cocotte, a Paris and Los Angeles creative agency, built around full-bleed event films and a bold editorial layout.'
 medias:
-  - medias/3.mp4
   - medias/1.jpg
   - medias/2.jpg
+  - medias/3.mp4
 link: https://cocotte-comm.netlify.app
 enterprise: 9p
 type: Web

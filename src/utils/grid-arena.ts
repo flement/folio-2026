@@ -84,7 +84,8 @@ export function createArena(opts: ArenaOpts): Arena | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 
-  const CSS = 60
+  // Half a grid cell, so the board lines land on the page grid.
+  const CSS = 70
   const OUTRO_MS = 600
   const COIN_END = OUTRO_MS
   const TITLE_END = COIN_END + 600

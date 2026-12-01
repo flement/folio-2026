@@ -1,9 +1,12 @@
 title: webmail
 description: 'A self-hosted Gmail-style webmail client for any IMAP/SMTP mailbox, with real read and send, folders, search and OVH presets.'
-medias: []
+medias:
+  - medias/1.png
+  - medias/2.png
+  - medias/3.png
 link: https://github.com/residenceprincipale/webmail
 enterprise: Résidence Principale
 type: Tool
-startDate: 2026-10
-endDate: 2026-12
+startDate: 2026-09
+endDate: 2026-11
 show: true

@@ -1,12 +1,13 @@
 title: stolen smile
 description: 'A scrolling narrative experience about the theft of the Mona Lisa, created at Gobelins Paris.'
 medias:
-  - medias/5.mp4
   - medias/1.png
+  - medias/5.mp4
   - medias/2.jpg
   - medias/3.jpg
   - medias/4.jpg
+link: https://stolen-smile.vercel.app
 enterprise: Gobelins
-startDate: 2023-10
-endDate: 2023-12
+startDate: 2023-09
+endDate: 2023-11
 show: true

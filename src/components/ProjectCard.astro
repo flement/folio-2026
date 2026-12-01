@@ -14,10 +14,18 @@ interface Props {
   }
   startCol: number
   span: number
+  openSpan: number
   slug: string
 }
 
-const { data, startCol, span, slug } = Astro.props
+const { data, startCol, span, openSpan, slug } = Astro.props
+
+// Month-only dates are parsed as UTC; read them back the same way so the dev
+// editor does not shift the stored month on machines west of Greenwich.
+function toMonth(date: Date) {
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  return `${date.getUTCFullYear()}-${month}`
+}
 
 const baseSlug =
   slug
@@ -52,10 +60,12 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 
 <div
   id={`project-${baseSlug}`}
-  class="group relative flex h-[var(--closed-h)] flex-col gap-2 self-start overflow-clip [overflow-clip-margin:4px] bg-white/95 p-4 outline outline-gray-200 transition-[height,box-shadow] duration-300 ease-[steps(8,end)] hover:shadow-xl aria-expanded:h-[var(--open-h)] aria-expanded:shadow-xl max-lg:col-auto!"
-  style={`--closed-h: 120px; --open-h: 360px; grid-column: ${startCol} / span ${span};`}
+  class="group relative flex h-[var(--closed-h)] flex-col gap-2 self-start overflow-clip bg-white/95 p-4 outline outline-gray-200 transition-[height,width,box-shadow] duration-300 ease-[steps(8,end)] [overflow-clip-margin:4px] hover:shadow-xl aria-expanded:h-[var(--open-h)] aria-expanded:shadow-xl max-lg:col-auto!"
+  style={`--closed-h: 140px; --open-h: 420px; --closed-span: ${span}; --open-span: ${openSpan}; grid-column-start: ${startCol};`}
   data-card
   data-slug={baseSlug}
+  data-start-date={toMonth(data.startDate)}
+  data-end-date={toMonth(data.endDate)}
   data-type={data.type ?? 'Web'}
   role="button"
   tabindex="0"
@@ -87,7 +97,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       </a>
     )}
   </div>
-  <p class="m-0 line-clamp-2 min-h-8 text-xs group-aria-expanded:line-clamp-none" title={data.description}>
+  <p class="m-0 line-clamp-3 min-h-12 text-xs normal-case group-aria-expanded:line-clamp-none" title={data.description}>
     {data.description}
   </p>
   <div class="pt-1 text-xs">
@@ -151,6 +161,23 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   )}
 </div>
 
+<style>
+  [data-card] {
+    grid-column-end: span var(--closed-span);
+  }
+  @media (width >= 64rem) {
+    [data-card] {
+      width: 100%;
+    }
+    /* The open card grows over its neighbours instead of reflowing the grid. */
+    [data-card][aria-expanded='true'] {
+      width: calc(100% * var(--open-span) / var(--closed-span));
+      background-color: #fff;
+      z-index: 1;
+    }
+  }
+</style>
+
 <script>
   import { play } from '../utils/sound.ts'
   document.querySelectorAll('[data-card]').forEach((card) => {
@@ -171,16 +198,26 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       const gallery = card.querySelector('[data-gallery]')
       if (!description || !gallery) return
       const styles = getComputedStyle(card)
-      const openH = parseFloat(styles.getPropertyValue('--open-h')) || 360
-      const closedH = parseFloat(styles.getPropertyValue('--closed-h')) || 120
+      const openH = parseFloat(styles.getPropertyValue('--open-h')) || 420
       const pad = parseFloat(getComputedStyle(gallery).paddingTop) || 0
+      const padBottom = parseFloat(styles.paddingBottom) || 0
       const reserved = parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height
+      const grid = card.closest('[data-months-grid]')
+      const columnWidth =
+        grid && matchMedia('(width >= 64rem)').matches ? parseFloat(getComputedStyle(grid).gridTemplateColumns) || 0 : 0
+      const closedSpan = parseFloat(styles.getPropertyValue('--closed-span')) || 1
+      const openSpan = parseFloat(styles.getPropertyValue('--open-span')) || closedSpan
+      const padX = (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0)
+      const probeWidth = columnWidth ? openSpan * columnWidth - padX : description.clientWidth
       const probe = description.cloneNode(true)
-      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${description.clientWidth}px;min-height:0;display:block;overflow:visible;-webkit-line-clamp:unset;`
+      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${probeWidth}px;min-height:0;display:block;overflow:visible;-webkit-line-clamp:unset;`
       card.appendChild(probe)
       const natural = probe.getBoundingClientRect().height
       probe.remove()
-      const mediaH = Math.max(0, openH - closedH - (Math.max(reserved, natural) - reserved) - pad)
+      // The gallery top is fixed while closed: everything above it must be
+      // subtracted, plus the lines the description gains once unclamped.
+      const galTop = gallery.getBoundingClientRect().top - card.getBoundingClientRect().top
+      const mediaH = Math.max(0, openH - padBottom - galTop - (Math.max(reserved, natural) - reserved) - pad)
       card.style.setProperty('--media-h', `${mediaH}px`)
     }
     card.addEventListener('card-open', () => {
@@ -258,7 +295,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 </script>
 
 <script>
-  const PIXEL = 2
+  const PIXEL = 1.5
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function tinySize(boxW: number, boxH: number) {

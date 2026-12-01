@@ -1,11 +1,11 @@
-title: metrologie
+title: gob ta data
 description: 'A 3D data portrait of a workday: colored curves run through an isometric office, each one measuring time spent in an app.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 link: https://gob-ta-data.vercel.app
 enterprise: Gobelins
 type: Web
-startDate: 2023-04
-endDate: 2023-06
+startDate: 2022-07
+endDate: 2022-09
 show: true

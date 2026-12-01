@@ -1,11 +1,9 @@
 title: everest
 description: 'A portfolio for Everest, a Paris post-production studio, built around a full-screen showreel and a long grid of fashion and luxury films.'
 medias:
-  - medias/4.mp4
-  - medias/5.mp4
-  - medias/1.jpg
-  - medias/2.jpg
-  - medias/3.jpg
+  - medias/6.mp4
+  - medias/7.mp4
+  - medias/8.mp4
 link: https://everest.studio
 enterprise: 9p
 type: Web

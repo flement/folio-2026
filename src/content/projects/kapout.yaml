@@ -1,11 +1,12 @@
 title: kapout
 description: 'A physical two-player installation built in Unreal Engine 5, ranked first among the Gobelins diploma projects in 2024.'
 medias:
-  - medias/2.mp4
-  - medias/1.jpg
-link: https://github.com/StudioCoolos/Kapout
+  - medias/2.jpg
+  - medias/3.mp4
+  - medias/4.mp4
+  - medias/5.mp4
 enterprise: Gobelins
 type: Installation
-startDate: 2024-01
-endDate: 2024-06
+startDate: 2024-03
+endDate: 2024-08
 show: true

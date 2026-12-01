@@ -1,8 +1,8 @@
 title: discrete
 description: 'A simple grid-based tool to manage projects for a French music studio directed by Yuksek.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 enterprise: 9p
 type: Web
 startDate: 2025-07

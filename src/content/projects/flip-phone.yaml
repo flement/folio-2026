@@ -1,11 +1,11 @@
 title: flip phone
 description: 'A mobile browser game that counts how many times you flip your phone, with device orientation and effects that escalate with the score.'
 medias:
-  - medias/2.mp4
   - medias/1.jpg
+  - medias/2.mp4
 link: https://flip-phone.vercel.app
 enterprise: Gobelins
 type: Game
-startDate: 2023-01
-endDate: 2023-03
+startDate: 2022-10
+endDate: 2022-12
 show: true
