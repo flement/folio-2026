@@ -23,6 +23,7 @@ const settings = defineCollection({
     title: z.string(),
     name: z.string(),
     fullName: z.string(),
+    description: z.string(),
   }),
 })
 

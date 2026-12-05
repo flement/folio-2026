@@ -1,0 +1,39 @@
+# Railpack picks this file up instead of its SPA template, whose index.html fallback answered 200 to every unknown URL.
+{
+	admin off
+	persist_config off
+	auto_https off
+	log {
+		format json
+	}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	respond /health 200
+
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
+
+	root * {{.DIST_DIR}}
+	encode zstd gzip
+	try_files {path} {path}.html {path}/index.html
+	file_server {
+		hide .git
+		hide .env*
+	}
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

@@ -50,6 +50,7 @@ function timelineEditor() {
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://flement.residenceprincipale.net',
   vite: {
     plugins: [tailwindcss(), timelineEditor()],
   },
