@@ -1,8 +1,8 @@
 ---
-import GridGameShell from './GridGameShell.astro'
+import GridGameShell from '../components/GridGameShell.astro'
 ---
 
-<GridGameShell prefix="snake" hint="arrows / wasd · h: hide projects · esc quits" />
+<GridGameShell word="snake" />
 
 <script>
   import { play } from '../utils/sound.ts'
@@ -115,12 +115,7 @@ import GridGameShell from './GridGameShell.astro'
     }
 
     arena = createArena({
-      prefix: 'snake',
       word: 'snake',
-      canStart() {
-        const dodge = document.getElementById('dodge-canvas')
-        return !dodge || dodge.classList.contains('hidden')
-      },
       hintIdle: 'arrows / wasd · h: hide projects · esc quits',
       hintDead: 'space to replay · esc to quit',
       reset() {

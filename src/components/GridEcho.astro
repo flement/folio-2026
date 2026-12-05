@@ -115,23 +115,15 @@
 
 <script>
   import { play } from '../utils/sound.ts'
+  import { anyGameActive, gameWords } from '../utils/grid-arena.ts'
 
   function createEcho() {
     const box = document.getElementById('type-echo')
     const bufEl = document.getElementById('type-echo-buf')
     const inner = document.getElementById('type-echo-inner')
     if (!box || !bufEl || !inner) return
-    const TARGETS = ['snake', 'dodge']
     let buf = ''
     let hideT = 0
-
-    function gameActive() {
-      const s = document.getElementById('snake-canvas')
-      const d = document.getElementById('dodge-canvas')
-      const sOn = !!s && !s.classList.contains('hidden')
-      const dOn = !!d && !d.classList.contains('hidden')
-      return sOn || dOn
-    }
 
     function hide() {
       buf = ''
@@ -160,15 +152,16 @@
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
         return
-      if (gameActive()) {
+      if (anyGameActive()) {
         if (buf) hide()
         return
       }
       const k = e.key.toLowerCase()
       if (!/^[a-z]$/.test(k)) return
-      const prevOk = buf.length > 0 && TARGETS.some((w) => w.startsWith(buf))
+      const words = gameWords()
+      const prevOk = buf.length > 0 && words.some((w) => w.startsWith(buf))
       const next = (buf + k).slice(-5)
-      const ok = TARGETS.some((w) => w.startsWith(next))
+      const ok = words.some((w) => w.startsWith(next))
       if (ok) {
         buf = next
         bufEl.textContent = buf

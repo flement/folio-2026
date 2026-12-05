@@ -41,23 +41,44 @@ const FONT: Record<string, string[]> = {
   D: ['XXXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'XXXX.'],
   O: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
   G: ['.XXXX', 'X....', 'X....', 'X.XXX', 'X...X', 'X...X', '.XXX.'],
+  B: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X...X', 'X...X', 'XXXX.'],
+  C: ['.XXXX', 'X....', 'X....', 'X....', 'X....', 'X....', '.XXXX'],
+  F: ['XXXXX', 'X....', 'X....', 'XXXX.', 'X....', 'X....', 'X....'],
+  H: ['X...X', 'X...X', 'X...X', 'XXXXX', 'X...X', 'X...X', 'X...X'],
+  I: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', 'XXXXX'],
+  J: ['....X', '....X', '....X', '....X', '....X', 'X...X', '.XXX.'],
+  L: ['X....', 'X....', 'X....', 'X....', 'X....', 'X....', 'XXXXX'],
+  M: ['X...X', 'XX.XX', 'X.X.X', 'X.X.X', 'X...X', 'X...X', 'X...X'],
+  P: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X....', 'X....', 'X....'],
+  Q: ['.XXX.', 'X...X', 'X...X', 'X...X', 'X.X.X', 'X..X.', '.XX.X'],
+  R: ['XXXX.', 'X...X', 'X...X', 'XXXX.', 'X.X..', 'X..X.', 'X...X'],
+  T: ['XXXXX', '..X..', '..X..', '..X..', '..X..', '..X..', '..X..'],
+  U: ['X...X', 'X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
+  V: ['X...X', 'X...X', 'X...X', 'X...X', 'X...X', '.X.X.', '..X..'],
+  W: ['X...X', 'X...X', 'X...X', 'X.X.X', 'X.X.X', 'XX.XX', 'X...X'],
+  X: ['X...X', 'X...X', '.X.X.', '..X..', '.X.X.', 'X...X', 'X...X'],
+  Y: ['X...X', 'X...X', '.X.X.', '..X..', '..X..', '..X..', '..X..'],
+  Z: ['XXXXX', '....X', '...X.', '..X..', '.X...', 'X....', 'XXXXX'],
 }
 
 interface ArenaOpts {
-  prefix: string
   word: string
   hintIdle: string
   hintDead: string
   reset: () => void
   cleanup?: () => void
-  wrap: () => void
+  wrap?: () => void
   simulate: (now: number, dtMs: number) => void
   renderEntities: (b: ArenaBoard, now: number, revealU: number, hideU: number) => void
   onKey?: (k: string) => boolean
-  canStart?: () => boolean
 }
 
+const arenas: Arena[] = []
+export const gameWords = () => arenas.map((a) => a.word)
+export const anyGameActive = () => arenas.some((a) => a.active)
+
 export interface Arena {
+  word: string
   cols: number
   rows: number
   dpr: number
@@ -75,11 +96,14 @@ export interface Arena {
 }
 
 export function createArena(opts: ArenaOpts): Arena | null {
-  const canvas = document.getElementById(`${opts.prefix}-canvas`) as HTMLCanvasElement | null
-  const overlay = document.getElementById(`${opts.prefix}-overlay`)
-  const card = document.getElementById(`${opts.prefix}-card`) as HTMLDivElement | null
-  const titleEl = document.getElementById(`${opts.prefix}-title`)
-  const subEl = document.getElementById(`${opts.prefix}-sub`)
+  // The keydown buffer, the title layout and GridEcho's levels all assume exactly 5 letters.
+  if (!/^[a-z]{5}$/.test(opts.word)) throw new Error(`grid-arena: word must be 5 letters a-z, got "${opts.word}"`)
+  if (arenas.some((a) => a.word === opts.word)) throw new Error(`grid-arena: word "${opts.word}" is already taken`)
+  const canvas = document.getElementById(`${opts.word}-canvas`) as HTMLCanvasElement | null
+  const overlay = document.getElementById(`${opts.word}-overlay`)
+  const card = document.getElementById(`${opts.word}-card`) as HTMLDivElement | null
+  const titleEl = document.getElementById(`${opts.word}-title`)
+  const subEl = document.getElementById(`${opts.word}-sub`)
   if (!canvas || !overlay || !card || !titleEl || !subEl) return null
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
@@ -148,7 +172,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
     const y0 = offY + Math.ceil((anchorT * dpr - offY) / cell) * cell
     cols = Math.max(4, Math.floor((canvas.width - x0) / cell))
     rows = Math.max(4, Math.floor((canvas.height - y0) / cell))
-    if (active) opts.wrap()
+    if (active) opts.wrap?.()
     return { ctx, cell, x0, y0, cols, rows, sub: cell / 5 }
   }
 
@@ -318,11 +342,11 @@ export function createArena(opts: ArenaOpts): Arena | null {
   }
 
   function start() {
-    if (opts.canStart && !opts.canStart()) return
+    if (arenas.some((a) => a !== api && a.active)) return
     metrics()
     board()
-    opts.reset()
     score = 0
+    opts.reset()
     dead = false
     exiting = false
     parts = []
@@ -386,6 +410,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
   }
 
   const api: Arena = {
+    word: opts.word,
     get cols() {
       return cols
     },
@@ -450,6 +475,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
   })
   addEventListener('scroll', () => updateAnchors(), { passive: true })
 
+  arenas.push(api)
   console.log(`%c▪▫ whisper "${opts.word}" ▪▫`, 'font-weight:bold')
   return api
 }

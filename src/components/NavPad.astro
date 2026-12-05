@@ -78,6 +78,8 @@
 </div>
 
 <script>
+  import { anyGameActive } from '../utils/grid-arena.ts'
+
   const STEP = 140
   const HOLD_DELAY = 250
   const SPEED = 600
@@ -184,9 +186,7 @@
     const t = document.activeElement as HTMLElement | null
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
       return true
-    const gameOn = (id: string) => !document.getElementById(id)?.classList.contains('hidden')
-    if (gameOn('snake-canvas') || gameOn('dodge-canvas')) return true
-    return false
+    return anyGameActive()
   }
 
   addEventListener('keydown', (e) => {

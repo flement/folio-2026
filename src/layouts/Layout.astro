@@ -3,12 +3,16 @@ import '../styles/global.css'
 import BootLogin from '../components/BootLogin.astro'
 import MouseCursor from '../components/MouseCursor.astro'
 import Grid from '../components/Grid.astro'
-import GridSnake from '../components/GridSnake.astro'
-import GridDodge from '../components/GridDodge.astro'
 import GridEcho from '../components/GridEcho.astro'
 import TabTitle from '../components/TabTitle.astro'
 import { Font } from 'astro:assets'
 import { getEntry } from 'astro:content'
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+
+// Every file in src/games/ is a game. They mount before GridEcho so it sees the game the 5th letter just started.
+const games = Object.values(
+  import.meta.glob<AstroComponentFactory>('../games/*.astro', { eager: true, import: 'default' }),
+)
 
 const siteSettings = (await getEntry('settings', 'index'))?.data
 const tabName = siteSettings?.name ?? 'flement'
@@ -35,8 +39,9 @@ const tabTitle =
     </div>
     <MouseCursor />
     <Grid />
-    <GridSnake />
-    <GridDodge />
+    {games.map((Game) => (
+      <Game />
+    ))}
     <GridEcho />
     <TabTitle name={tabName} />
     <script>
