@@ -1,5 +1,5 @@
 title: vcp barometer
-description: 'A reusable chart and barometer component library built at AKQA. It packages bar and line charts, a shared chart wrapper for axes and labels, and a gauge-style barometer container, with every component documented and demoed in Storybook.'
+description: 'A reusable chart and barometer component library. It packages bar and line charts, a shared chart wrapper for axes and labels, and a gauge-style barometer container, with every component documented and demoed in Storybook.'
 medias:
   - medias/1.png
   - medias/2.png

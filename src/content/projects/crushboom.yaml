@@ -1,8 +1,14 @@
 title: crushboom
-description: 'A Valentine card generator built around a giant jewel heart: write a message, hide it behind a link and send it to your crush.'
+description: 'A Valentine card generator built around a giant jewel heart: write a message, hide it behind a link and send it to your crush. Made with Aurélien Desert.'
 medias:
   - medias/1.jpg
   - medias/2.mp4
+  - medias/3.mp4
+  - medias/4.mp4
+  - medias/5.mp4
+  - medias/6.mp4
+  - medias/7.mp4
+  - medias/8.mp4
 link: https://crushboom.residenceprincipale.net
 enterprise: Gobelins
 type: Web

@@ -1,6 +1,7 @@
 title: nymphéas
-description: 'An immersive WebGL walk through Monet''s Water Lilies, moving from the Orangerie room into the painted pond itself.'
+description: 'An immersive WebGL walk through Monet''s Water Lilies, moving from the Orangerie room into the painted pond itself. Made with Adel Sanaa, Antoine Galy, Aurélien Desert, Thabian Blondon.'
 medias:
+  - medias/4.mp4
   - medias/1.jpg
   - medias/2.jpg
   - medias/3.jpg

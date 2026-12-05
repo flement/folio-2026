@@ -1,11 +1,12 @@
 title: evaneos - les îles d'hiver
 description: 'A winter campaign for Evaneos: an illustrated archipelago of islands to escape to, with a guide request flow.'
 medias:
-  - medias/1.jpg
+  - medias/1.mp4
   - medias/2.mp4
+  - medias/3.mp4
 link: https://winter.evaneos.fr
 enterprise: 9p
 type: Web
-startDate: 2024-04
+startDate: 2024-03
 endDate: 2024-06
 show: true

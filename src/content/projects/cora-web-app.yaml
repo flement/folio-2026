@@ -1,8 +1,9 @@
 title: cora
-description: 'The web MVP for Cora: a WebGL onboarding flow with splash, sign-up, signal selection and guided sessions.'
+description: 'A web meditation app for Cora: a WebGL onboarding flow with splash, sign-up, signal selection and guided sessions.'
 medias:
   - medias/1.jpg
   - medias/2.jpg
+  - medias/3.mp4
 link: https://app.corazone.ai
 enterprise: Freelance
 type: Web

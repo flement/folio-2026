@@ -1,8 +1,12 @@
 title: accent
-description: 'An e-commerce site for Accent, a French organic sparkling drinks brand, with floating bottles and a bold typographic identity.'
+description: 'A landing page for Accent, a French organic sparkling drinks brand, with floating bottles and a bold typographic identity.'
 medias:
   - medias/1.jpg
   - medias/2.mp4
+  - medias/3.mp4
+  - medias/4.mp4
+  - medias/5.mp4
+  - medias/6.mp4
 link: https://accentboissons.com
 enterprise: 9p
 type: Web

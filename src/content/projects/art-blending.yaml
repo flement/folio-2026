@@ -1,8 +1,7 @@
 title: art blending
-description: 'An AI art generator developed at AKQA that blends the styles of two painters into a single image using DALL-E.'
+description: 'An AI art generator that blends the styles of two painters into a single image using the first version of DALL-E.'
 medias:
   - medias/1.png
-  - medias/2.png
   - medias/3.mp4
 link: https://dall-e-akqa-eu.vercel.app/
 enterprise: AKQA

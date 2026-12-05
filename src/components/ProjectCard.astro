@@ -100,8 +100,9 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   <p class="m-0 line-clamp-3 min-h-12 text-xs normal-case group-aria-expanded:line-clamp-none" title={data.description}>
     {data.description}
   </p>
-  <div class="pt-1 text-xs">
-    {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
+  <div class="flex justify-between gap-2 pt-1 text-xs">
+    <span>{formatMonth(data.startDate)}-{formatMonth(data.endDate)}</span>
+    <span>{data.type ?? 'Web'}</span>
   </div>
   <!-- test DA : steps(8, end) sur l'ouverture ; remettre ease-out-expo pour revenir -->
   {gallery.length > 0 && (

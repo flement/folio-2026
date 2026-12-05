@@ -1,12 +1,17 @@
 title: kurt
-description: 'An interactive narrative experience where you play Kurt, a six-year-old who wanders the Bordeaux Museum of Fine Arts and builds his own artwork from the paintings he collects.'
+description: 'An interactive narrative experience where you play Kurt, a six-year-old who wanders the Bordeaux Museum of Fine Arts and builds his own artwork from the paintings he collects. Made with Marie Simonek, Alexandre Dupin, Sebastien Bonnemaison, Arthur Blanc, Maxence Breuilles.'
 medias:
-  - medias/1.jpg
-  - medias/2.jpg
-  - medias/3.jpg
-  - medias/4.jpg
-  - medias/5.mp4
-  - medias/6.mp4
+  - medias/7.mp4
+  - medias/8.mp4
+  - medias/9.mp4
+  - medias/10.mp4
+  - medias/11.mp4
+  - medias/12.mp4
+  - medias/13.mp4
+  - medias/14.mp4
+  - medias/15.mp4
+  - medias/16.mp4
+  - medias/17.mp4
 link: https://kurt--interactive.vercel.app/
 enterprise: MMI
 type: Game
