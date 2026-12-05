@@ -92,14 +92,14 @@ body.gui-hover #coords {
   }
 }
 
-.media-dither > img,
+.media-dither img,
 .media-dither > video,
 .media-dither canvas {
   filter: grayscale(1);
 }
-.media-dither:hover > img,
+.media-dither:hover img,
 .media-dither:hover > video,
-.media-dither:active > img,
+.media-dither:active img,
 .media-dither:active > video {
   filter: none;
 }

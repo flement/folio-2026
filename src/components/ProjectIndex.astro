@@ -160,7 +160,6 @@ const range = (start: Date, end: Date) => {
         document.querySelectorAll<HTMLElement>('[data-card][aria-expanded="true"]').forEach((other) => {
           if (other === card) return
           other.setAttribute('aria-expanded', 'false')
-          other.querySelectorAll('video').forEach((video) => video.pause())
         })
         card.classList.add('is-jumping')
         card.dispatchEvent(new Event('card-open'))
@@ -186,7 +185,6 @@ const range = (start: Date, end: Date) => {
           if (card.getAttribute('aria-expanded') !== 'true') return
           card.classList.add('is-found')
           setTimeout(() => card.classList.remove('is-found'), 1600)
-          card.querySelectorAll('video').forEach((video) => video.play().catch(() => {}))
         }
         if (reduceMotion || alreadyVisible) requestAnimationFrame(arrive)
         else {

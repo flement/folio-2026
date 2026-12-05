@@ -1,6 +1,6 @@
 ---
 import formatMonth from '../utils/formatMonth.ts'
-import { Image } from 'astro:assets'
+import { Picture } from 'astro:assets'
 
 interface Props {
   data: {
@@ -46,13 +46,15 @@ const VIDEO_EXT = ['.mp4', '.webm', '.mov']
 
 function findMedia(path: string) {
   if (/^(https?:|data:|blob:)/.test(path))
-    return { kind: path.match(/\.(mp4|webm|mov)(\?|$)/) ? 'video' : 'image', src: path } as const
+    return { kind: path.match(/\.(mp4|webm|mov)(\?|$)/) ? 'video' : 'image', src: path, av1: undefined } as const
   const isVideo = VIDEO_EXT.some((ext) => path.toLowerCase().endsWith(ext))
   const files = isVideo ? videos : images
   const entry = Object.entries(files).find(([key]) => key.endsWith(`/${baseSlug}/${path}`))
   if (!entry) return null
   const src = isVideo ? (entry[1] as string) : (entry[1] as { default: ImageMetadata }).default
-  return { kind: isVideo ? ('video' as const) : ('image' as const), src } as const
+  // Sibling written by scripts/optimize-videos.sh.
+  const av1 = isVideo ? videos[entry[0].replace(/\.\w+$/, '.av1.mp4')] : undefined
+  return { kind: isVideo ? ('video' as const) : ('image' as const), src, av1 } as const
 }
 
 const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).filter((m) => m.file !== null)
@@ -113,21 +115,22 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
           {gallery.map(({ media, file }) => (
             <div class="media-dither relative shrink-0" style="height: var(--media-h, 232px)">
               {file!.kind === 'video' ? (
-                <video
-                  src={file!.src as string}
-                  class="h-full w-auto max-w-full"
-                  muted
-                  loop
-                  playsinline
-                  preload="metadata"
-                />
+                <video class="h-full w-auto max-w-full" muted loop playsinline preload="metadata">
+                  {file!.av1 && <source src={file!.av1} type='video/mp4; codecs="av01.0.04M.08"' />}
+                  <source src={file!.src as string} />
+                </video>
               ) : typeof file!.src === 'string' ? (
                 <img src={file!.src} alt={`${data.title} - ${media}`} class="h-full w-auto max-w-full" loading="lazy" />
               ) : (
-                <Image
+                <Picture
                   src={file!.src as ImageMetadata}
                   alt={`${data.title} - ${media}`}
                   class="h-full w-auto max-w-full"
+                  pictureAttributes={{ class: 'contents' }}
+                  formats={['avif']}
+                  fallbackFormat="webp"
+                  height={280}
+                  densities={[1, 2]}
                 />
               )}
             </div>
@@ -187,10 +190,25 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     const track = card.querySelector('[data-carousel]')
     const template = card.querySelector('template[data-gallery-template]')
     let mounted = false
+    // Only videos on screen in an open card play, so a card with many clips decodes one or two at a time.
+    const visible = new Set<Element>()
+    const sync = (video: HTMLVideoElement) =>
+      card.getAttribute('aria-expanded') === 'true' && visible.has(video) ? video.play().catch(() => {}) : video.pause()
+    const io = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) visible.add(target)
+        else visible.delete(target)
+        sync(target as HTMLVideoElement)
+      }
+    })
+    new MutationObserver(() => card.querySelectorAll('video').forEach(sync)).observe(card, {
+      attributeFilter: ['aria-expanded'],
+    })
     const hydrate = () => {
       if (mounted || !track || !template) return
       mounted = true
       track.append(template.content.cloneNode(true))
+      track.querySelectorAll('video').forEach((video) => io.observe(video))
       track.dispatchEvent(new Event('media-mounted', { bubbles: true }))
       requestAnimationFrame(updateArrows)
     }
@@ -231,17 +249,15 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         document.querySelectorAll('[data-card][aria-expanded="true"]').forEach((other) => {
           if (other === card) return
           other.setAttribute('aria-expanded', 'false')
-          other.querySelectorAll('video').forEach((video) => video.pause())
         })
         setMediaHeight()
         hydrate()
       }
       card.setAttribute('aria-expanded', String(next))
-      card.querySelectorAll('video').forEach((video) => (next ? video.play().catch(() => {}) : video.pause()))
       play(next ? 'open' : 'close')
     }
     card.addEventListener('click', (e) => {
-      if (e.target instanceof HTMLElement && e.target.closest('[data-gallery], a, button')) return
+      if (e.target instanceof Element && e.target.closest('[data-gallery], a, button')) return
       toggle()
       requestAnimationFrame(() => updateArrows())
     })

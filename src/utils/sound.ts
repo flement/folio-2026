@@ -167,7 +167,7 @@ export function initGlobalSounds() {
   document.addEventListener(
     'click',
     (e) => {
-      if (!(e.target instanceof HTMLElement)) return
+      if (!(e.target instanceof Element)) return
       const el = e.target.closest('a, button')
       if (!el || el.closest('[data-prev], [data-next]')) return
       play('click')
