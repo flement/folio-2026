@@ -10,7 +10,7 @@ Astro 7 static portfolio (Tailwind v4, Astro content collections). Package manag
 
 ## Structure and data
 
-- Routes: `src/pages/index.astro` renders the project timeline, `404.astro` is the not-found page, `sfx.astro` is a noindex audio lab, and `social/[file].ts` emits the social preview images fetched at build time by `src/utils/socials.ts` (used by `Header`).
+- Routes: `src/pages/index.astro` renders the project timeline, `404.astro` is the not-found page, `sfx.astro` is a noindex audio lab, `llms.txt.ts` generates `/llms.txt` from the projects and settings, and `social/[file].ts` emits the social preview images fetched at build time by `src/utils/socials.ts` (used by `Header`).
 - SEO head tags (description, canonical, Open Graph, JSON-LD `Person`) are in `Layout.astro` and read `src/content/settings/index.yaml`; `site` in `astro.config.mjs` must match the production domain. `public/og.png` is a 1200x630 capture of the site.
 - Deploy: Dokploy builds with Railpack on push to `main`. Railpack serves `dist/` with the root `Caddyfile` (no SPA fallback, real 404s, immutable cache on `/_astro/*`). Without that file Railpack's template answers 200 with `index.html` for every unknown URL.
 - `src/components/*.astro` use inline `<script>` for interactivity. No UI framework integration.
