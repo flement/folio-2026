@@ -1,4 +1,4 @@
-<canvas id="grid-canvas" class="pointer-events-none fixed inset-0 z-0"></canvas>
+<canvas id="grid-canvas" class="pointer-events-none fixed top-0 left-0 z-0"></canvas>
 
 <script>
   import {
@@ -21,6 +21,9 @@
     // Grid cell in CSS px; a sub-cell is a tenth of it. Keep in sync with the
     // timeline column width in index.astro.
     const CELL = 140
+    // Canvas overhang (CSS px) past each viewport edge: the compositor scrolls
+    // the page before rAF moves the canvas, the overhang covers that gap.
+    const PAD = 128
 
     const vs = `
       attribute vec2 position;
@@ -128,7 +131,7 @@
         float h = texture2D(water, wUv).r * 2.0 - 1.0;
         float rippleA = step(wThresh, abs(h));
         vec2 g = cellId * (cellSize / subSize) + fragSub;
-        float n = snoise(g * freq1 + time * flow1) * mixAmt + snoise(g * freq2 - time * flow2) * (1.0 - mixAmt);
+        float n = fillOn > 0.5 ? snoise(g * freq1 + time * flow1) * mixAmt + snoise(g * freq2 - time * flow2) * (1.0 - mixAmt) : 0.0;
         float n01 = n * 0.5 + 0.5;
         float fill = smoothstep(thresh.x, thresh.y, n01);
         float fillA = fill * mix(opRange.x, opRange.y, n01) * fillMax;
@@ -281,6 +284,10 @@
     let originX = 0
     let originY = 0
     let subPx = CELL / 10
+    let docW = 0
+    let docH = 0
+    let cw = 0
+    let ch = 0
 
     subscribe((_x, _y, rawX, rawY) => {
       if (rawX !== prevRawX || rawY !== prevRawY) {
@@ -307,18 +314,28 @@
       lowPower = innerWidth < 768 || matchMedia('(pointer: coarse)').matches
       followScroll = !lowPower
       dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5)
-      canvas.width = Math.ceil(innerWidth * dpr)
-      canvas.height = Math.ceil(innerHeight * dpr)
-      canvas.style.width = innerWidth + 'px'
-      canvas.style.height = innerHeight + 'px'
+      // Desktop: the canvas lives in the page so it scrolls in sync with the DOM.
+      // Measured hidden, otherwise its own overhang keeps the old page size.
+      const root = document.documentElement
+      canvas.style.display = 'none'
+      docW = Math.max(root.clientWidth, root.scrollWidth)
+      docH = Math.max(root.clientHeight, root.scrollHeight)
+      canvas.style.display = ''
+      canvas.style.position = followScroll ? 'absolute' : 'fixed'
+      if (!followScroll) canvas.style.transform = ''
+      cw = followScroll ? Math.min(root.clientWidth + 2 * PAD, docW) : innerWidth
+      ch = followScroll ? Math.min(root.clientHeight + 2 * PAD, docH) : innerHeight
+      canvas.width = Math.ceil(cw * dpr)
+      canvas.height = Math.ceil(ch * dpr)
+      canvas.style.width = cw + 'px'
+      canvas.style.height = ch + 'px'
       gl.viewport(0, 0, canvas.width, canvas.height)
       const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
       originX = followScroll ? (gridRect?.left ?? 0) + scrollX : 0
       originY = followScroll ? (gridRect?.top ?? 0) + scrollY : 0
       subPx = (CELL * dpr) / 10
-      const pageW = (followScroll ? Math.max(innerWidth, document.documentElement.scrollWidth || 0) : innerWidth) * dpr
-      const pageH =
-        (followScroll ? Math.max(innerHeight, document.documentElement.scrollHeight || 0) : innerHeight) * dpr
+      const pageW = (followScroll ? docW : innerWidth) * dpr
+      const pageH = (followScroll ? docH : innerHeight) * dpr
       W = Math.min(1024, Math.max(8, Math.ceil(pageW / subPx)))
       H = Math.min(4096, Math.max(8, Math.ceil(pageH / subPx)))
       texW = W * subPx
@@ -465,8 +482,8 @@
           lastGX = gx
           lastGY = gy
           const speed = Math.min(1, sdist / (subPx * 3))
-          const pan = cx / canvas.width
-          if (followScroll) play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
+          const pan = client.x / innerWidth
+          if (followScroll) play('ripple', 0.7 + pan * 0.6, 0.4 + speed, client.y / innerHeight)
         } else if (followScroll) {
           const tdist = Math.hypot(gdx, gdy)
           if (tdist > subPx * 0.5) {
@@ -489,8 +506,8 @@
             lastGX = gx
             lastGY = gy
             const speed = Math.min(1, tdist / (subPx * 3))
-            const pan = cx / canvas.width
-            play('ripple', 0.7 + pan * 0.6, 0.4 + speed, cy / canvas.height)
+            const pan = client.x / innerWidth
+            play('ripple', 0.7 + pan * 0.6, 0.4 + speed, client.y / innerHeight)
           }
         }
       } else {
@@ -531,6 +548,13 @@
       }
       if (acc > 4) acc = 4
 
+      let offX = 0
+      let offY = 0
+      if (followScroll) {
+        offX = Math.round(Math.min(Math.max(scrollX - PAD, 0), docW - cw))
+        offY = Math.round(Math.min(Math.max(scrollY - PAD, 0), docH - ch))
+        canvas.style.transform = `translate(${offX}px, ${offY}px)`
+      }
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
@@ -539,8 +563,8 @@
         mouse: [mouse.x, mouse.y],
         cellSize: cs,
         subSize: cs / 10,
-        scroll: [followScroll ? scrollX * dpr : 0, followScroll ? scrollY * dpr : 0],
-        viewH: innerHeight * dpr,
+        scroll: [offX * dpr, offY * dpr],
+        viewH: ch * dpr,
         origin: followScroll ? originX * dpr : 0,
         originY: followScroll ? originY * dpr : 0,
         texPx: [texW, texH],
