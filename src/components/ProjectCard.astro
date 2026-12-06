@@ -62,7 +62,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 
 <div
   id={`project-${baseSlug}`}
-  class="group relative flex h-[var(--closed-h)] flex-col gap-2 self-start overflow-clip bg-white/95 p-4 outline outline-gray-200 transition-[height,width,box-shadow] duration-300 ease-[steps(8,end)] [overflow-clip-margin:4px] hover:shadow-xl aria-expanded:h-[var(--open-h)] aria-expanded:shadow-xl max-lg:col-auto!"
+  class="group relative flex h-[var(--closed-h)] flex-col gap-2 self-start overflow-clip bg-white/95 p-4 outline outline-gray-200 transition-[height,width,box-shadow] duration-300 ease-[steps(8,end)] [overflow-clip-margin:4px] hover:shadow-xl aria-expanded:h-[var(--fit-h,var(--open-h))] aria-expanded:shadow-xl max-lg:col-auto!"
   style={`--closed-h: 140px; --open-h: 420px; --closed-span: ${span}; --open-span: ${openSpan}; grid-column-start: ${startCol};`}
   data-card
   data-slug={baseSlug}
@@ -237,7 +237,11 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       // subtracted, plus the lines the description gains once unclamped.
       const galTop = gallery.getBoundingClientRect().top - card.getBoundingClientRect().top
       const mediaH = Math.max(0, openH - padBottom - galTop - (Math.max(reserved, natural) - reserved) - pad)
-      card.style.setProperty('--media-h', `${mediaH}px`)
+      // Single-column layout: shrink the open card so a full-width 16:9 media fits.
+      const fitH = columnWidth ? mediaH : Math.min(mediaH, (gallery.clientWidth * 9) / 16)
+      card.style.setProperty('--media-h', `${fitH}px`)
+      if (fitH < mediaH) card.style.setProperty('--fit-h', `${openH - mediaH + fitH}px`)
+      else card.style.removeProperty('--fit-h')
     }
     card.addEventListener('card-open', () => {
       setMediaHeight()
@@ -326,8 +330,21 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     ctx.drawImage(src, 0, 0, out.width, out.height)
   }
 
+  // Touch screens have no hover to reveal the original, so the media in view in the carousel shows it instead.
+  const inView = matchMedia('(hover: none)').matches
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) target.toggleAttribute('data-in-view', isIntersecting)
+        },
+        { threshold: 0.6 },
+      )
+    : null
+
   function initDither(root: ParentNode) {
-    root.querySelectorAll('.media-dither').forEach(dither)
+    root.querySelectorAll('.media-dither').forEach((wrap) => {
+      dither(wrap)
+      inView?.observe(wrap)
+    })
   }
 
   document.addEventListener('media-mounted', (e) => {

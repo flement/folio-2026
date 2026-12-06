@@ -107,7 +107,7 @@ const index = projects.map((project) => ({
         const enterpriseProjects = projects.filter((p) => p.data.enterprise === enterprise)
         return (
           <div class="flex gap-0 max-lg:flex-col" data-enterprise-row data-enterprise={enterprise}>
-            <div class="sticky left-0 z-10 flex w-35 shrink-0 items-center border-r border-b border-gray-200 p-2 font-semibold text-black max-lg:top-20 max-lg:w-auto">
+            <div class="sticky left-0 z-10 flex w-35 shrink-0 items-center border-r border-b border-gray-200 p-2 font-semibold text-black max-lg:top-20 max-lg:w-auto max-lg:bg-white/95">
               <span class="sticky top-29 max-lg:static">{enterprise}</span>
             </div>
             <div

@@ -100,7 +100,9 @@ body.gui-hover #coords {
 .media-dither:hover img,
 .media-dither:hover > video,
 .media-dither:active img,
-.media-dither:active > video {
+.media-dither:active > video,
+.media-dither[data-in-view] img,
+.media-dither[data-in-view] > video {
   filter: none;
 }
 .media-dither canvas {
@@ -114,7 +116,8 @@ body.gui-hover #coords {
   pointer-events: none;
 }
 .media-dither:hover canvas,
-.media-dither:active canvas {
+.media-dither:active canvas,
+.media-dither[data-in-view] canvas {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -200,6 +203,12 @@ body.gui-hover #coords {
 
   50% {
     opacity: 0;
+  }
+}
+
+@media (width < 64rem) {
+  [data-card]:not(.is-found)::after {
+    content: none;
   }
 }
 

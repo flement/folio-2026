@@ -23,7 +23,3 @@ Node `>=22.12.0` is required. Fonts are fetched from Fontsource at build time, s
 - Site settings: `src/content/settings/index.yaml`.
 - Timeline: `src/pages/index.astro`; cards: `src/components/ProjectCard.astro`.
 - Mini games: one file per game in `src/games/`, see [`src/games/README.md`](src/games/README.md).
-
-## TODO
-
-- [ ] medusa test project: `medusa-nuxt-docker-template` exists locally, but it is a template. Confirm whether to add it to the portfolio or just run it.
