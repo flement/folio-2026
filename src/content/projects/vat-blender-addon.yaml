@@ -3,6 +3,7 @@ description: 'A Blender plugin that generates Vertex Animation Textures from ani
 medias:
   - medias/1.jpg
   - medias/2.mp4
+  - medias/3.mp4
 link: https://github.com/flement/VAT-blender-addon
 enterprise: Résidence Principale
 type: Tool
