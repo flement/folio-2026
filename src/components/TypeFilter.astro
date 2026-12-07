@@ -10,12 +10,12 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
   <legend class="w-full text-left text-[10px] leading-3 text-gray-500">type</legend>
   <div class="relative mt-1 flex -space-x-px" data-type-track>
     <span aria-hidden="true" data-type-frame></span>
-    <label class="cursor-pointer border border-gray-200 bg-white px-2 py-0.5 text-base text-black lowercase">
+    <label class="cursor-pointer border border-gray-200 bg-white px-2 py-0.5 text-sm text-black lowercase">
       <input type="radio" name="project-type" value="" checked data-type-toggle class="sr-only" />
       all
     </label>
     {types.map((type) => (
-      <label class="cursor-pointer border border-gray-200 bg-white px-2 py-0.5 text-base text-black lowercase">
+      <label class="cursor-pointer border border-gray-200 bg-white px-2 py-0.5 text-sm text-black lowercase">
         <input type="radio" name="project-type" value={type} data-type-toggle class="sr-only" />
         {type}
       </label>
