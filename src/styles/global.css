@@ -117,7 +117,8 @@ body.gui-hover #coords {
 }
 .media-dither:hover canvas,
 .media-dither:active canvas,
-.media-dither[data-in-view] canvas {
+.media-dither[data-in-view]:not(:has(> video)) canvas,
+.media-dither[data-in-view][data-playing] canvas {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {

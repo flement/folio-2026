@@ -190,8 +190,11 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     let mounted = false
     // Only videos on screen in an open card play, so a card with many clips decodes one or two at a time.
     const visible = new Set<Element>()
-    const sync = (video: HTMLVideoElement) =>
-      card.getAttribute('aria-expanded') === 'true' && visible.has(video) ? video.play().catch(() => {}) : video.pause()
+    const sync = (video: HTMLVideoElement) => {
+      if (card.getAttribute('aria-expanded') !== 'true' || !visible.has(video)) return video.pause()
+      video.muted = true
+      video.play().catch(() => {})
+    }
     const io = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
         if (isIntersecting) visible.add(target)
@@ -398,7 +401,11 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         if (draw()) raf = requestAnimationFrame(tick)
         else live = false
       }
-      video.addEventListener('playing', loop)
+      video.addEventListener('playing', () => {
+        wrap.toggleAttribute('data-playing', true)
+        loop()
+      })
+      video.addEventListener('pause', () => wrap.toggleAttribute('data-playing', false))
       video.addEventListener('seeked', draw)
       wrap.addEventListener('mouseleave', loop)
       if (video.readyState >= 2) {
