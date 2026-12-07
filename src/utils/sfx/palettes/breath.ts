@@ -1,10 +1,6 @@
 import { glide, noise, rand } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Breath: filtered noise, no transient. A bandpass sweeps through the spectrum
-// while a faint sine gives just enough pitch to feel intentional. Soft, airy,
-// almost ambient — the opposite of the click-based palettes.
-
 function build(c: BaseAudioContext): Voice {
   const bus = c.createGain()
   bus.gain.value = 1.3
@@ -44,7 +40,6 @@ function build(c: BaseAudioContext): Voice {
   damp.connect(fb).connect(delay)
   damp.connect(wet).connect(out)
 
-  /** Rising when up > 0, falling when up < 0. */
   function air(f0: number, dur: number, gain: number, t: number, up = 1) {
     const f = Math.max(60, f0)
     const src = c.createBufferSource()
@@ -65,7 +60,6 @@ function build(c: BaseAudioContext): Voice {
     src.start(t, Math.random() * 0.4, dur + 0.03)
     src.stop(t + dur + 0.04)
 
-    // A quiet whistle: enough pitch to place the sound, not enough to be tonal.
     const o = c.createOscillator()
     o.type = 'sine'
     glide(o.frequency, t, f * (up > 0 ? 1.02 : 1.18), f * (up > 0 ? 1.24 : 0.94), dur)

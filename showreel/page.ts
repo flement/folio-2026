@@ -1,5 +1,3 @@
-// Runs in headless Chrome, driven by build.ts: draws the type plates with the
-// site font and renders the score through the site's own sfx palette.
 import { palettes } from '../src/utils/sfx/registry.ts'
 import type { SfxName } from '../src/utils/sfx/types.ts'
 
@@ -55,7 +53,6 @@ function hud() {
   x.fillStyle = LINE
   x.fillRect(0, 212, 1080, 2)
   x.fillRect(0, 282, 1080, 2)
-  // Same dotted outline as the site's selected type filter, used as the timeline playhead.
   x.strokeStyle = BLACK
   x.lineWidth = 2
   x.setLineDash([3, 5])

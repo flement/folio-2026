@@ -13,7 +13,7 @@ const COVER = join(import.meta.dir, 'showreel-cover.jpg')
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 const FPS = 30
-const BAR = 60 // one 4-beat bar at 120 bpm
+const BAR = 60
 const W = 1080
 const H = 1920
 const ZONE = { y: 568, w: 1080, h: 1224 }
@@ -43,7 +43,6 @@ type Seg = {
 
 const clip = (src: string, t: number, rect: Rect, at = 0): Clip => ({ src: `${src}.mp4`, t, rect, at })
 
-// Newest first, like the site timeline. In-points picked from contact sheets of every clip.
 const PROJECTS: { slug: string; title?: string; sub: string; clips: Clip[] }[] = [
   { slug: 'carbonadi', sub: 'a scroll-driven landing for an italian vodka', clips: [clip('carbonadi/medias/4', 2, 'top'), clip('carbonadi/medias/6', 6.5, 'bottom')] },
   { slug: 'everest', sub: 'a portfolio for a paris post-production studio', clips: [clip('everest/medias/6', 2.5, 'top'), clip('everest/medias/8', 1.6, 'bottom')] },
@@ -65,7 +64,6 @@ const PROJECTS: { slug: string; title?: string; sub: string; clips: Clip[] }[] =
   { slug: 'grants-hellday', sub: 'a pixel-art tower defense', clips: [clip('grants-hellday/medias/4', 0.3, 'left'), clip('grants-hellday/medias/4', 6, 'right')] },
 ]
 
-// Opening montage: a new shot every half beat, alternating bands.
 const HOOK = [
   clip('kapout/medias/3', 5, 'top', 0),
   clip('nympheas/medias/4', 12.5, 'bottom', 0),
@@ -119,14 +117,11 @@ function segments(): Seg[] {
     right: 'behance · linkedin / clement-renou',
     month: [prev, 0],
     frames: BAR * 2,
-    // Closing index: every project at once.
     clips: PROJECTS.map((p, i) => ({ ...p.clips[0]!, t: p.clips[0]!.t + 1, rect: [(i % 3) * 364, Math.floor(i / 3) * 204, 352, 196] as const })),
   })
   return segs
 }
 
-// A kalimba-like arpeggio (i-VI-III-VII in A minor) played by the site's "signal" palette,
-// one chord per segment, with an accent on every cut.
 function notes(segs: Seg[]) {
   const CHORDS = [
     [220, 261.63, 329.63, 440],
@@ -158,7 +153,6 @@ function pgm(path: string, w: number, h: number, px: Uint8Array) {
 
 const bayer = (x: number, y: number) => (BAYER8[((y & 7) << 3) | (x & 7)]! + 0.5) / 64
 
-// Reveal masks over the whole frame: a top-down wipe with an ordered-dither edge.
 // d_* lets the 1-bit layer in, c_* follows `lag` frames later with the colour layer,
 // t_* wipes the title left to right so old and new text never read as one word.
 function masks(name: string, frames: number, lag: number) {
@@ -242,7 +236,6 @@ const BORDERS: Record<string, string> = {
 
 const OUT_ARGS = ['-r', FPS, '-c:v', 'libx264', '-preset', 'medium', '-crf', 16, '-pix_fmt', 'yuv420p', '-g', FPS]
 
-// Strip offset: ease from one month to the next; long jumps (hook, end) ease in and out.
 function stripX([from, to]: [number, number]) {
   const long = Math.abs(to - from) > 12
   const d = long ? 1.6 : 0.5

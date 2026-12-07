@@ -1,5 +1,4 @@
-// Total number of grid pixels (sub-cells) created by the cursor and the water sim.
-// Every creation counts, including pixels that were already lit before.
+// Counts every sub-cell creation, including pixels that were already lit.
 export const gridStats = { pixels: 0 }
 
 export function addGridPixels(n: number) {

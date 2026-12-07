@@ -218,7 +218,6 @@ body.gui-hover #coords {
   }
 }
 
-/* Touch devices have no pointer to track and the fixed crosshair just trails fingers. */
 @media (pointer: coarse), (max-width: 767px) {
   * {
     cursor: auto;

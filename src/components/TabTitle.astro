@@ -41,8 +41,6 @@ const { name } = Astro.props
     canvas.width = canvas.height = size
     const ctx = canvas.getContext('2d')
 
-    // The flan is eaten from the top and both sides in five big, uneven,
-    // pixelated circular bites, until nothing is left; then it respawns.
     const INTACT_FRAMES = 18
     const BITE_FRAMES = 4
     const HOLD_FRAMES = 2

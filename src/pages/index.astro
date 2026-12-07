@@ -21,11 +21,8 @@ const enterprises = ['9p', 'Résidence Principale', 'Freelance', 'Gobelins', 'AK
 
 const types = ['Web', 'Installation', 'Game', 'Tool'].filter((t) => projects.some((p) => p.data.type === t))
 
-// A one-month card is too narrow to read its title; give short projects room
-// without touching the real dates shown inside the card.
+// Display-only: the card still shows the real dates.
 const MIN_SPAN = 3
-// Opening is for browsing media: short cards take at least four months, up to
-// the end of the ruler.
 const OPEN_MIN_SPAN = 4
 
 function getMonthsBetween(start: Date, end: Date) {
@@ -40,8 +37,6 @@ function getMonthsBetween(start: Date, end: Date) {
 }
 
 const allMonths = getMonthsBetween(minDate, maxDate).reverse()
-// Short projects are widened to MIN_SPAN, so the ruler only needs extra months
-// when one of them is shorter than that.
 const needsPadding = projects.some((project) => {
   const { startDate, endDate } = project.data
   const months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + endDate.getMonth() - startDate.getMonth() + 1
@@ -52,6 +47,13 @@ if (needsPadding) {
     const month = new Date(minDate.getFullYear(), minDate.getMonth() - i, 1)
     allMonths.push(month)
   }
+}
+
+const years: { year: number; count: number }[] = []
+for (const month of allMonths) {
+  const last = years.at(-1)
+  if (last?.year === month.getFullYear()) last.count++
+  else years.push({ year: month.getFullYear(), count: 1 })
 }
 
 function getColumnForDate(date: Date) {
@@ -85,13 +87,27 @@ const index = projects.map((project) => ({
   <Header types={types} />
   <main>
     <div class="flex min-h-fit min-w-fit flex-col max-lg:min-w-0">
-      <div class="sticky top-20 z-10 hidden h-9 lg:flex">
+      <div class="sticky top-20 z-10 hidden h-15 lg:flex">
         <div class="sticky left-0 z-10 w-35 shrink-0 border-r border-gray-200 p-2 font-bold" data-board-origin></div>
-        {allMonths.map((month) => (
-          <div class="w-35 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black">
-            {formatMonth(month)}
+        <div class="flex flex-col">
+          <div class="flex h-6">
+            {years.map(({ year, count }) => (
+              <div
+                class="shrink-0 border-r border-b border-gray-200 bg-white/95 px-2 text-[10px] leading-6 text-gray-500"
+                style={`width: ${count * 8.75}rem`}
+              >
+                <span class="sticky left-37 inline-block">{year}</span>
+              </div>
+            ))}
           </div>
-        ))}
+          <div class="flex h-9">
+            {allMonths.map((month) => (
+              <div class="w-35 shrink-0 border-r border-b border-gray-200 bg-white/95 p-2 text-center text-sm text-black">
+                {month.toLocaleString('default', { month: 'long' })}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div class="flex items-baseline justify-between border-b border-gray-200 bg-white/95 px-3 py-2 lg:hidden">
@@ -108,7 +124,7 @@ const index = projects.map((project) => ({
         return (
           <div class="flex gap-0 max-lg:flex-col" data-enterprise-row data-enterprise={enterprise}>
             <div class="sticky left-0 z-10 flex w-35 shrink-0 items-center border-r border-b border-gray-200 p-2 font-semibold text-black max-lg:top-20 max-lg:w-auto max-lg:bg-white/95">
-              <span class="sticky top-29 max-lg:static">{enterprise}</span>
+              <span class="sticky top-35 max-lg:static">{enterprise}</span>
             </div>
             <div
               class="grid flex-1 grid-flow-row-dense max-lg:grid-cols-1!"

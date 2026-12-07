@@ -1,10 +1,6 @@
 import { noise } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Wood: pitched percussion. A 6 ms noise excitation drives three parallel modal
-// resonators (f, 2.71f, 5.1f), the classic woodblock / marimba recipe. Entirely
-// dry: no tail, no reverb, the note ends when the wood stops moving.
-
 const MODES = [
   [1, 26, 1, 1],
   [2.71, 32, 0.45, 0.6],
@@ -58,7 +54,6 @@ function build(c: BaseAudioContext): Voice {
       src.connect(bp).connect(g).connect(sum)
     }
 
-    // A sine under the modes adds the hollow body a pure resonator lacks.
     const low = c.createOscillator()
     low.type = 'sine'
     low.frequency.setValueAtTime(f0 * 0.5, t)

@@ -1,10 +1,6 @@
 import { burst, rand } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Bowl: a struck singing bowl. Sine partials at 1, 0.5, 2.71 and 5.15 times the
-// root, very long decays, a dark room behind them. Slow, low and spacious: the
-// opposite of a click.
-
 const PARTIALS = [
   [1, 0.6, 1],
   [2.71, 0.2, 0.5],
@@ -62,7 +58,6 @@ function build(c: BaseAudioContext): Voice {
       o.start(t)
       o.stop(t + dur * dec + 0.05)
     }
-    // Mallet contact: a dull thump, no high frequency.
     burst(c, bus, t, 0.012, gain * 0.5, 'lowpass', 700, 0.8)
   }
 

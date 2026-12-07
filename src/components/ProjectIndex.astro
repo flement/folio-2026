@@ -97,7 +97,6 @@ const range = (start: Date, end: Date) => {
     scroll-margin-inline: 9rem 2rem;
   }
 
-  /* Long jumps skip the row animation so they stay a single paint. */
   [data-card].is-jumping [data-gallery] {
     transition: none;
   }
@@ -146,7 +145,6 @@ const range = (start: Date, end: Date) => {
         const slug = item.dataset.indexTarget
         if (!slug) return
 
-        // A filtered-out card cannot be scrolled to: show all projects first.
         const all = document.querySelector<HTMLInputElement>('[data-type-toggle][value=""]')
         if (all && !all.checked) {
           all.checked = true

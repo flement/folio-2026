@@ -1,10 +1,6 @@
 import { glide, rand, satCurve } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Tape: warm, slightly out-of-tune analog. Two detuned saws through a moving
-// lowpass, saturated and sent into a slow chorus. Soft attacks, no click, so it
-// reads as a hummed note rather than a UI tick.
-
 function build(c: BaseAudioContext): Voice {
   const bus = c.createGain()
   bus.gain.value = 0.39
@@ -33,7 +29,6 @@ function build(c: BaseAudioContext): Voice {
 
   bus.connect(pre).connect(lp).connect(sat).connect(comp).connect(out)
 
-  // Chorus: one delay line modulated by a slow LFO.
   const chorus = c.createDelay(0.05)
   chorus.delayTime.value = 0.013
   const lfo = c.createOscillator()

@@ -1,10 +1,6 @@
 import { burst, rand } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Glass: struck glass / small bells. FM carrier ring-modulated by a fast,
-// inharmonic modulator gives the metallic strike; a short room tail lets each
-// event bloom instead of cutting dead.
-
 function build(c: BaseAudioContext): Voice {
   const bus = c.createGain()
   bus.gain.value = 1.1
@@ -44,7 +40,6 @@ function build(c: BaseAudioContext): Voice {
   damp.connect(fb).connect(delay)
   damp.connect(wet).connect(out)
 
-  // One struck-glass voice: sine carrier + fast decaying FM index.
   function strike(f0: number, dur: number, gain: number, t: number, ratio = 3.47, index = 2.4) {
     const f = Math.max(40, f0)
     const car = c.createOscillator()
@@ -73,7 +68,6 @@ function build(c: BaseAudioContext): Voice {
     mod.stop(t + dur + 0.02)
   }
 
-  // A second, quieter partial gives the "two glasses touching" quality.
   function sparkle(f0: number, dur: number, gain: number, t: number) {
     strike(f0 * 2.76, dur * 0.6, gain * 0.22, t, 2.13, 1.2)
   }

@@ -1,9 +1,3 @@
----
-// Dev-only timeline editing: drag a card to move it in time or to another
-// enterprise row, drag its edges to change its start/end date. The Vite
-// middleware in astro.config.mjs writes the changes back to the project YAML.
----
-
 <script>
   const MIN_SPAN = 3
   const monthIndex = (key: string) => {
@@ -34,7 +28,6 @@
     let drag: DragState | null = null
     let label: HTMLDivElement | null = null
 
-    // Same dev affordance as the grid Tweakpane: hidden until Shift+H.
     // Kept in sessionStorage because saving a drag reloads the page.
     const EDITOR_KEY = 'timeline-editor-on'
     if (sessionStorage.getItem(EDITOR_KEY)) document.body.classList.add('timeline-editor-on')

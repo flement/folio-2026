@@ -1,8 +1,6 @@
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Reference palette: the original watch-like tick. A soft broadband click plus
-// three damped sine partials, heavily compressed through a 6 kHz lowpass.
-// Kept sample-accurate so it can be used as a reference when comparing.
+// Kept sample-accurate: the reference the other palettes are compared against.
 
 let clickBuf: AudioBuffer | null = null
 

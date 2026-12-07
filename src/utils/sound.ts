@@ -3,7 +3,6 @@ import type { Palette, SfxName, Voice } from './sfx/types.ts'
 
 export type { Palette, SfxName } from './sfx/types.ts'
 
-// Optional hand-made samples, keyed by event, overriding the palette.
 const custom: Partial<Record<SfxName, string>> = {}
 
 const MIN_GAP: Partial<Record<SfxName, number>> = { hover: 70, click: 30, nav: 40, splash: 200, ripple: 140 }
@@ -57,7 +56,6 @@ function current(): Voice {
   return voice
 }
 
-/** Metadata for the audition lab / any palette picker. */
 export function listPalettes(): Palette[] {
   return palettes
 }
@@ -79,7 +77,7 @@ export function setPalette(id: string) {
   }
 }
 
-/** Master level, 0–1. Not persisted: meant for the audition lab. */
+/** Not persisted: meant for the audition lab. */
 export function setMasterVolume(v: number) {
   masterVolume = Math.min(1, Math.max(0, v))
   if (master) master.gain.value = masterVolume
@@ -120,7 +118,6 @@ export function play(name: SfxName, pitch = 1, volume = 1, depth = 0.5) {
   } catch {}
 }
 
-/** Offline render of one event, for the lab's loudness meter. */
 export async function render(
   palette: Palette,
   name: SfxName,

@@ -9,8 +9,6 @@ const PROJECTS_DIR = new URL('./src/content/projects/', import.meta.url)
 const ENTERPRISES = ['AKQA', '9p', 'Freelance', 'Gobelins', 'Résidence Principale', 'MMI']
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
-// Dev-only endpoint used by the timeline drag/resize editor. It rewrites the
-// matching fields in the project YAML so edits are real content changes.
 function timelineEditor() {
   return {
     name: 'timeline-editor',
@@ -48,7 +46,6 @@ function timelineEditor() {
   }
 }
 
-// https://astro.build/config
 export default defineConfig({
   site: 'https://flement.residenceprincipale.net',
   vite: {

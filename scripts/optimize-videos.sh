@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Re-encodes gallery videos (shown ~276px tall) to H.264 <=576p <=30fps, muted, faststart,
 # plus an AV1 sibling (N.av1.mp4) that ProjectCard serves first, H.264 being the fallback for Safari without AV1 hardware.
-# Safe to rerun: an H.264 file is only replaced when the re-encode is smaller, or 20% smaller if already within limits,
-# and the AV1 sibling is only rebuilt when the source is newer than it.
 # Usage: scripts/optimize-videos.sh [file.mp4 ...]   (defaults to every mp4 in src/assets)
 set -euo pipefail
 export SVT_LOG=1

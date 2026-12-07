@@ -14,7 +14,7 @@ interface Props {
   noindex?: boolean
 }
 
-// Every file in src/games/ is a game. They mount before GridEcho so it sees the game the 5th letter just started.
+// Games mount before GridEcho so it sees the game the 5th letter just started.
 const games = Object.values(
   import.meta.glob<AstroComponentFactory>('../games/*.astro', { eager: true, import: 'default' }),
 )

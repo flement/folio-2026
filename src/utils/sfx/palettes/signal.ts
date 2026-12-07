@@ -1,11 +1,6 @@
 import { glide } from '../dsp.ts'
 import type { Palette, PlayParams, SfxName, Voice } from '../types.ts'
 
-// Signal: a quiet, rounded pluck. No square, no crusher, no stepped pitch — a
-// triangle fundamental with a soft octave, a short downward settle on the
-// attack and a dark lowpass. Precise, but closer to a muted kalimba than to a
-// game bleep.
-
 function build(c: BaseAudioContext): Voice {
   const bus = c.createGain()
   bus.gain.value = 1
@@ -45,13 +40,8 @@ function build(c: BaseAudioContext): Voice {
   damp.connect(fb).connect(delay)
   damp.connect(wet).connect(out)
 
-  /**
-   * One plucked note. `bend` (ratio, e.g. +0.32 for a major third up) finishes
-   * over `bendMs`; the default 18 ms is the small settle that gives the attack
-   * its precision without sounding stepped.
-   */
+  /** `bend` is a pitch ratio (+0.32 = major third up) reached over `bendMs`. */
   function pluck(f0: number, dur: number, gain: number, t: number, bend = 0, bendMs = 0.018) {
-    // A little detune and level drift: repeated hovers never sound machine-gunned.
     const f = Math.max(60, f0) * (0.996 + Math.random() * 0.008)
     const g = gain * (0.94 + Math.random() * 0.12)
     const target = Math.max(40, f * (1 + bend))
@@ -107,7 +97,6 @@ function build(c: BaseAudioContext): Voice {
         pluck(600 * pitch, 0.12, 0.013, t)
         break
       case 'splash': {
-        // A short low plop: the same pluck with a 40 ms settle, no bend, no sub.
         const yPitch = 1.2 - depth * 0.5
         pluck(480 * pitch * yPitch, 0.12 + depth * 0.04, 0.018 * volume, t, -0.08, 0.04)
         break

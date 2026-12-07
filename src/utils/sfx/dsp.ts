@@ -1,12 +1,7 @@
-// Small DSP helpers shared by the palettes. Everything takes an explicit start
-// time so the same code runs on a live AudioContext and inside an
-// OfflineAudioContext.
-
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
 const FLOOR = 0.0001
 
-/** Percussive envelope: linear attack, exponential decay. */
 export function perc(param: AudioParam, t: number, peak: number, attack: number, decay: number) {
   const a = Math.max(0.0005, attack)
   param.setValueAtTime(FLOOR, t)
@@ -14,7 +9,6 @@ export function perc(param: AudioParam, t: number, peak: number, attack: number,
   param.exponentialRampToValueAtTime(FLOOR, t + a + Math.max(0.005, decay))
 }
 
-/** Swell envelope: slow attack, exponential release (pads, air, bowls). */
 export function swell(param: AudioParam, t: number, peak: number, attack: number, hold: number, release: number) {
   const a = Math.max(0.001, attack)
   param.setValueAtTime(FLOOR, t)
@@ -23,7 +17,6 @@ export function swell(param: AudioParam, t: number, peak: number, attack: number
   param.exponentialRampToValueAtTime(FLOOR, t + a + hold + Math.max(0.01, release))
 }
 
-/** Downward exponential glide over `dur`. */
 export function glide(param: AudioParam, t: number, from: number, to: number, dur: number) {
   param.setValueAtTime(Math.max(1, from), t)
   param.exponentialRampToValueAtTime(Math.max(1, to), t + Math.max(0.005, dur))
@@ -31,7 +24,6 @@ export function glide(param: AudioParam, t: number, from: number, to: number, du
 
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>()
 
-/** One second of white noise, reused for every burst of a context. */
 export function noise(c: BaseAudioContext) {
   let buf = noiseCache.get(c)
   if (!buf) {
@@ -43,7 +35,6 @@ export function noise(c: BaseAudioContext) {
   return buf
 }
 
-/** Short filtered noise burst, used as an excitation / transient. */
 export function burst(
   c: BaseAudioContext,
   dest: AudioNode,

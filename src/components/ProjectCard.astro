@@ -106,7 +106,6 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     <span>{formatMonth(data.startDate)}-{formatMonth(data.endDate)}</span>
     <span>{data.type ?? 'Web'}</span>
   </div>
-  <!-- test DA : steps(8, end) sur l'ouverture ; remettre ease-out-expo pour revenir -->
   {gallery.length > 0 && (
     <div class="-mt-2 flex min-h-0 flex-1 overflow-hidden pt-2" data-gallery>
       <div class="relative h-full w-full">
@@ -173,7 +172,6 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     [data-card] {
       width: 100%;
     }
-    /* The open card grows over its neighbours instead of reflowing the grid. */
     [data-card][aria-expanded='true'] {
       width: calc(100% * var(--open-span) / var(--closed-span));
       background-color: #fff;
@@ -237,7 +235,6 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       // subtracted, plus the lines the description gains once unclamped.
       const galTop = gallery.getBoundingClientRect().top - card.getBoundingClientRect().top
       const mediaH = Math.max(0, openH - padBottom - galTop - (Math.max(reserved, natural) - reserved) - pad)
-      // Single-column layout: shrink the open card so a full-width 16:9 media fits.
       const fitH = columnWidth ? mediaH : Math.min(mediaH, (gallery.clientWidth * 9) / 16)
       card.style.setProperty('--media-h', `${fitH}px`)
       if (fitH < mediaH) card.style.setProperty('--fit-h', `${openH - mediaH + fitH}px`)
@@ -330,7 +327,6 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     ctx.drawImage(src, 0, 0, out.width, out.height)
   }
 
-  // Touch screens have no hover to reveal the original, so the media in view in the carousel shows it instead.
   const inView = matchMedia('(hover: none)').matches
     ? new IntersectionObserver(
         (entries) => {

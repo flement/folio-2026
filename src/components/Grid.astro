@@ -314,8 +314,7 @@
       lowPower = innerWidth < 768 || matchMedia('(pointer: coarse)').matches
       followScroll = !lowPower
       dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5)
-      // Desktop: the canvas lives in the page so it scrolls in sync with the DOM.
-      // Measured hidden, otherwise its own overhang keeps the old page size.
+      // Measured hidden, otherwise the canvas overhang keeps the old page size.
       const root = document.documentElement
       canvas.style.display = 'none'
       docW = Math.max(root.clientWidth, root.scrollWidth)
@@ -388,7 +387,6 @@
       },
       { passive: true },
     )
-    // Fixed grid on mobile: the finger makes the wave, not the scroll.
     const trackTouch = (e: TouchEvent) => {
       if (followScroll) return
       const t = e.touches[0]
@@ -415,8 +413,6 @@
     gl.enable(gl.BLEND)
     resize()
 
-    // Grid pixels are the sub-cells; one water texel is the same size (subPx),
-    // so a drop creates a disc of grid pixels of radius r around its centre.
     function countDropPixels(u: number, v: number, r: number) {
       const gx = (u * texW - originX * dpr) / subPx
       const gy = (texH - v * texH - originY * dpr) / subPx
@@ -517,7 +513,6 @@
         lastGY = -1e9
       }
 
-      // Hover creates the sub-cell under the cursor; count it each time a new cell is entered.
       if (mouse.x >= 0) {
         const hx = Math.floor(mouse.x / subPx)
         const hy = Math.floor(mouse.y / subPx)

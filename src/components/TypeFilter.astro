@@ -24,7 +24,6 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
 </fieldset>
 
 <style is:global>
-  /* Filtering highlights in place: the timeline keeps every card and every gap. */
   [data-card].is-dimmed,
   [data-index-target].is-dimmed {
     opacity: 0.35;
@@ -97,7 +96,6 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
       const hit = !active || (item.dataset.type ?? 'Web') === active
       item.classList.toggle('is-dimmed', !hit)
     })
-    // The matches can sit years away from the current scroll position.
     if (active) {
       document.querySelector<HTMLElement>('[data-card]:not(.is-dimmed)')?.scrollIntoView({
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
