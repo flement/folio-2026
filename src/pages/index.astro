@@ -21,11 +21,8 @@ const enterprises = ['9p', 'Résidence Principale', 'Freelance', 'Gobelins', 'AK
 
 const types = ['Web', 'Installation', 'Game', 'Tool'].filter((t) => projects.some((p) => p.data.type === t))
 
-// A one-month card is too narrow to read its title; give short projects room
-// without touching the real dates shown inside the card.
+// Display-only: the card still shows the real dates.
 const MIN_SPAN = 3
-// Opening is for browsing media: short cards take at least four months, up to
-// the end of the ruler.
 const OPEN_MIN_SPAN = 4
 
 function getMonthsBetween(start: Date, end: Date) {
@@ -40,8 +37,6 @@ function getMonthsBetween(start: Date, end: Date) {
 }
 
 const allMonths = getMonthsBetween(minDate, maxDate).reverse()
-// Short projects are widened to MIN_SPAN, so the ruler only needs extra months
-// when one of them is shorter than that.
 const needsPadding = projects.some((project) => {
   const { startDate, endDate } = project.data
   const months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + endDate.getMonth() - startDate.getMonth() + 1

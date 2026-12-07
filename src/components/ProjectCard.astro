@@ -115,8 +115,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
             <div class="media-dither relative shrink-0" style="height: var(--media-h, 232px)">
               {file!.kind === 'video' ? (
                 <video class="h-full w-auto max-w-full" muted loop playsinline preload="metadata">
-                  {file!.av1 && <source src={file!.av1} type='video/mp4; codecs="av01.0.04M.08"' />}
-                  <source src={file!.src as string} />
+                  {file!.av1 && <source src={`${file!.av1}#t=0.001`} type='video/mp4; codecs="av01.0.04M.08"' />}
+                  <source src={`${file!.src}#t=0.001`} />
                 </video>
               ) : typeof file!.src === 'string' ? (
                 <img src={file!.src} alt={`${data.title} - ${media}`} class="h-full w-auto max-w-full" loading="lazy" />

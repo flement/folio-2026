@@ -11,6 +11,7 @@ function kick() {
 }
 
 function onMove(e: PointerEvent) {
+  if (e.pointerType === 'touch') return
   target.x = e.clientX
   target.y = e.clientY
   if (smooth.x < 0) {

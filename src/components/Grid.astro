@@ -399,6 +399,8 @@
       if (followScroll) return
       client.x = -1
       client.y = -1
+      mouse.x = -1
+      mouse.y = -1
       lastCX = lastCY = lastGX = lastGY = -1e9
     }
     addEventListener('touchstart', trackTouch, { passive: true })
