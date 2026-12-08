@@ -33,4 +33,5 @@ for f in "${files[@]}"; do
     rm "$tmp"
     echo "$f: kept"
   fi
+  ffmpeg -v error -y -i "$f" -frames:v 1 -vf "scale=-2:192" -q:v 4 "${f%.mp4}.poster.jpg"
 done

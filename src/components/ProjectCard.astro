@@ -46,7 +46,12 @@ const VIDEO_EXT = ['.mp4', '.webm', '.mov']
 
 function findMedia(path: string) {
   if (/^(https?:|data:|blob:)/.test(path))
-    return { kind: path.match(/\.(mp4|webm|mov)(\?|$)/) ? 'video' : 'image', src: path, av1: undefined } as const
+    return {
+      kind: path.match(/\.(mp4|webm|mov)(\?|$)/) ? 'video' : 'image',
+      src: path,
+      av1: undefined,
+      poster: undefined,
+    } as const
   const isVideo = VIDEO_EXT.some((ext) => path.toLowerCase().endsWith(ext))
   const files = isVideo ? videos : images
   const entry = Object.entries(files).find(([key]) => key.endsWith(`/${baseSlug}/${path}`))
@@ -54,7 +59,8 @@ function findMedia(path: string) {
   const src = isVideo ? (entry[1] as string) : (entry[1] as { default: ImageMetadata }).default
   // Sibling written by scripts/optimize-videos.sh.
   const av1 = isVideo ? videos[entry[0].replace(/\.\w+$/, '.av1.mp4')] : undefined
-  return { kind: isVideo ? ('video' as const) : ('image' as const), src, av1 } as const
+  const poster = isVideo ? images[entry[0].replace(/\.\w+$/, '.poster.jpg')]?.default.src : undefined
+  return { kind: isVideo ? ('video' as const) : ('image' as const), src, av1, poster } as const
 }
 
 const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).filter((m) => m.file !== null)
@@ -103,7 +109,9 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     {data.description}
   </p>
   <div class="flex justify-between gap-2 pt-1 text-xs">
-    <span>{formatMonth(data.startDate)}-{formatMonth(data.endDate)}</span>
+    <span>
+      {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
+    </span>
     <span>{data.type ?? 'Web'}</span>
   </div>
   {gallery.length > 0 && (
@@ -114,17 +122,18 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
           {gallery.map(({ media, file }) => (
             <div class="media-dither relative shrink-0" style="height: var(--media-h, 232px)">
               {file!.kind === 'video' ? (
-                <video class="h-full w-auto max-w-full" muted loop playsinline preload="metadata">
+                <video class="h-full w-auto max-w-full" muted loop playsinline preload="metadata" poster={file!.poster}>
                   {file!.av1 && <source src={`${file!.av1}#t=0.001`} type='video/mp4; codecs="av01.0.04M.08"' />}
                   <source src={`${file!.src}#t=0.001`} />
                 </video>
               ) : typeof file!.src === 'string' ? (
-                <img src={file!.src} alt={`${data.title} - ${media}`} class="h-full w-auto max-w-full" loading="lazy" />
+                <img src={file!.src} alt={`${data.title} - ${media}`} class="h-full w-auto max-w-full" />
               ) : (
                 <Picture
                   src={file!.src as ImageMetadata}
                   alt={`${data.title} - ${media}`}
                   class="h-full w-auto max-w-full"
+                  loading="eager"
                   pictureAttributes={{ class: 'contents' }}
                   formats={['avif']}
                   fallbackFormat="webp"
@@ -330,7 +339,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
     ctx.drawImage(src, 0, 0, out.width, out.height)
   }
 
-  const inView = matchMedia('(hover: none)').matches
+  const touch = matchMedia('(hover: none)').matches
+  const inView = touch
     ? new IntersectionObserver(
         (entries) => {
           for (const { target, isIntersecting } of entries) target.toggleAttribute('data-in-view', isIntersecting)
@@ -369,6 +379,18 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       }
       if (img.complete && img.naturalWidth) render()
       else img.addEventListener('load', render, { once: true })
+    } else if (video && touch) {
+      const poster = new Image()
+      poster.addEventListener('load', () => {
+        const boxH = video.clientHeight || 180
+        const canvas = document.createElement('canvas')
+        ;[canvas.width, canvas.height] = tinySize((boxH * poster.naturalWidth) / poster.naturalHeight, boxH)
+        pixelate(poster, canvas)
+        wrap.appendChild(canvas)
+      })
+      if (video.poster) poster.src = video.poster
+      video.addEventListener('playing', () => wrap.toggleAttribute('data-playing', true))
+      video.addEventListener('pause', () => wrap.toggleAttribute('data-playing', false))
     } else if (video) {
       const canvas = document.createElement('canvas')
       let sized = false
