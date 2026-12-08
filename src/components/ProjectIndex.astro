@@ -72,6 +72,9 @@ const range = (start: Date, end: Date) => {
                   type="button"
                   class="group flex w-full cursor-pointer flex-col items-start gap-0.5 border-b border-gray-100 px-3 py-2 text-left hover:bg-gray-50"
                   data-index-target={project.slug}
+                  data-umami-event="project-open"
+                  data-umami-event-project={project.slug}
+                  data-umami-event-via="index"
                   data-type={project.type ?? 'Web'}
                 >
                   <span class="marching-dots text-sm font-bold">{project.title}</span>
@@ -114,6 +117,7 @@ const range = (start: Date, end: Date) => {
 
 <script>
   import { play } from '../utils/sound.ts'
+  import { track } from '../utils/track.ts'
 
   const trigger = document.querySelector<HTMLElement>('[data-index-toggle]')
   const panel = document.querySelector<HTMLElement>('[data-index-panel]')
@@ -129,6 +133,7 @@ const range = (start: Date, end: Date) => {
       panel.toggleAttribute('aria-hidden', !open)
       backdrop.hidden = !open
       play(open ? 'open' : 'close')
+      if (open) track('index-open')
       if (open) setTimeout(() => panel.querySelector<HTMLElement>('[data-index-close]')?.focus(), 50)
       else if (returnFocus) trigger.focus()
     }

@@ -54,6 +54,7 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
 
 <script>
   import { play } from '../utils/sound.ts'
+  import { track } from '../utils/track.ts'
   const root = document.querySelector('[data-type-filter]')
   const track = root?.querySelector('[data-type-track]')
   const frame = track?.querySelector('[data-type-frame]')
@@ -137,7 +138,8 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
     render()
   })
   document.querySelectorAll('[data-type-toggle]').forEach((toggle) => {
-    toggle.addEventListener('change', () => {
+    toggle.addEventListener('change', (e) => {
+      if (e.isTrusted && toggle instanceof HTMLInputElement) track('filter', { type: toggle.value || 'all' })
       play('nav')
       render()
       applyFilter()

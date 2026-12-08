@@ -35,6 +35,7 @@
 
 <script>
   import { isMuted, setMuted, play } from '../utils/sound.ts'
+  import { track } from '../utils/track.ts'
   const btn = document.getElementById('sfx-toggle')
   const iconOn = btn?.querySelector('[data-icon-on]')
   const iconOff = btn?.querySelector('[data-icon-off]')
@@ -46,6 +47,7 @@
   }
   btn?.addEventListener('click', () => {
     setMuted(!isMuted())
+    track('sound', { on: !isMuted() })
     sync()
     play('click')
   })

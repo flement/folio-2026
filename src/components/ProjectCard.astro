@@ -91,6 +91,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         class="marching-dots -m-1.5 shrink-0 p-1.5"
         aria-label={`Open the ${data.title} website`}
         data-external
+        data-umami-event="project-link"
+        data-umami-event-project={baseSlug}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -151,6 +153,9 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
               aria-label="previous media"
               class="marching-dots absolute! top-1/2 left-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
               data-prev
+              data-umami-event="media-nav"
+              data-umami-event-project={baseSlug}
+              data-umami-event-dir="prev"
             >
               <svg viewBox="0 0 100 100" class="h-3 w-auto -scale-x-100" fill="currentColor" aria-hidden="true">
                 <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
@@ -161,6 +166,9 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
               aria-label="next media"
               class="marching-dots absolute! top-1/2 right-1 aspect-square -translate-y-1/2 bg-white px-2 py-1 text-xs text-black"
               data-next
+              data-umami-event="media-nav"
+              data-umami-event-project={baseSlug}
+              data-umami-event-dir="next"
             >
               <svg viewBox="0 0 100 100" class="h-3 w-auto" fill="currentColor" aria-hidden="true">
                 <path d="M56 68V56H44v12zm-24 0v12h12V68zm12-24h12V32H44zm24 0H56v12h12zM44 32V20H32v12z" />
@@ -191,6 +199,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 
 <script>
   import { play } from '../utils/sound.ts'
+  import { track } from '../utils/track.ts'
   document.querySelectorAll('[data-card]').forEach((card) => {
     if (!(card instanceof HTMLElement) || card.dataset.init) return
     card.dataset.init = '1'
@@ -265,6 +274,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         })
         setMediaHeight()
         hydrate()
+        if (card.dataset.slug) track('project-open', { project: card.dataset.slug, via: 'card' })
       }
       card.setAttribute('aria-expanded', String(next))
       play(next ? 'open' : 'close')

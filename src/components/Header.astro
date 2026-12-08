@@ -49,7 +49,14 @@ const { cards } = await getSocials()
     <div class="flex gap-2 text-sm">
       {cards.map(({ name, domain, handle, href, title, details, image, shot }) => (
         <span class="group relative inline-block">
-          <a class="marching-dots inline-block px-1 py-0.5 transition-all" href={href} target="_blank" rel="noreferrer">
+          <a
+            class="marching-dots inline-block px-1 py-0.5 transition-all"
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            data-umami-event="contact"
+            data-umami-event-channel={name}
+          >
             {name}
           </a>
           <span
@@ -79,6 +86,8 @@ const { cards } = await getSocials()
         type="button"
         class="marching-dots inline-grid cursor-pointer px-1 py-0.5 transition-all"
         aria-live="polite"
+        data-umami-event="contact"
+        data-umami-event-channel="email"
       >
         <span class="col-start-1 row-start-1">email</span>
         <span class="invisible col-start-1 row-start-1">copied</span>
@@ -119,6 +128,7 @@ const { cards } = await getSocials()
 </header>
 <script>
   import { gridStats } from '../stores/grid-pixels.ts'
+  import { track } from '../utils/track.ts'
 
   const stat = (name: string) => document.querySelector<HTMLElement>(`[data-stat="${name}"]`)
   const pixelsEl = stat('pixels')
@@ -169,6 +179,20 @@ const { cards } = await getSocials()
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
+
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.visibilityState !== 'hidden') return
+      track('engagement', {
+        explored,
+        opens,
+        seconds: Math.floor((performance.now() - started) / 1000),
+        pixels: gridStats.pixels,
+      })
+    },
+    { once: true },
+  )
 
   const btn = document.getElementById('copy-email')
   if (btn) {

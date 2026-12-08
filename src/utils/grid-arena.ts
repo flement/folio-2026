@@ -1,4 +1,5 @@
 import { play } from './sound.ts'
+import { track } from './track.ts'
 
 export interface ArenaPart {
   x: number
@@ -191,6 +192,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
     deathAt = now
     titleEl.textContent = `game over · ${score}`
     subEl.textContent = opts.hintDead
+    track('game-over', { game: opts.word, score })
     play('close')
   }
 
@@ -364,6 +366,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
     card.style.opacity = '0'
     titleEl.textContent = 'score · 0'
     subEl.textContent = opts.hintIdle
+    track('game-start', { game: opts.word })
     play('ripple', 0.9)
     jingle(TITLE_END, () => play('click', 1.8))
     jingle(TITLE_END, () => play('ripple', 1.2))
