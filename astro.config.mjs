@@ -47,7 +47,7 @@ function timelineEditor() {
 }
 
 export default defineConfig({
-  site: 'https://flement.residenceprincipale.net',
+  site: 'https://clementrenou.fr',
   vite: {
     plugins: [tailwindcss(), timelineEditor()],
   },
