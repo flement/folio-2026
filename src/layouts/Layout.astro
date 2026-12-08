@@ -70,6 +70,14 @@ const person = {
       data-website-id="80e81df5-ec9c-4df2-b0b2-41aeb88ba3ff"
       data-domains="clementrenou.fr,flement.residenceprincipale.net"
     ></script>
+    {import.meta.env.PROD && (
+      <script
+        is:inline
+        async
+        src="https://umami.residenceprincipale.net/recorder.js"
+        data-website-id="80e81df5-ec9c-4df2-b0b2-41aeb88ba3ff"
+      />
+    )}
     <Font cssVariable="--font-space-grotesk" />
   </head>
   <body class="inline-block lowercase">
