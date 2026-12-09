@@ -199,7 +199,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 
 <script>
   import { play } from '../utils/sound.ts'
-  import { track } from '../utils/track.ts'
+  import { track as trackEvent } from '../utils/track.ts'
   document.querySelectorAll('[data-card]').forEach((card) => {
     if (!(card instanceof HTMLElement) || card.dataset.init) return
     card.dataset.init = '1'
@@ -274,7 +274,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         })
         setMediaHeight()
         hydrate()
-        if (card.dataset.slug) track('project-open', { project: card.dataset.slug, via: 'card' })
+        if (card.dataset.slug) trackEvent('project-open', { project: card.dataset.slug, via: 'card' })
       }
       card.setAttribute('aria-expanded', String(next))
       play(next ? 'open' : 'close')
