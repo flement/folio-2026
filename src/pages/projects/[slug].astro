@@ -1,0 +1,80 @@
+---
+import Layout from '../../layouts/Layout.astro'
+import { Picture, getImage } from 'astro:assets'
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content'
+import formatMonth from '../../utils/formatMonth.ts'
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).filter((project) => project.data.show)
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }))
+}
+
+const { project } = Astro.props as { project: CollectionEntry<'projects'> }
+const { data } = project
+const fullName = (await getEntry('settings', 'index'))?.data.fullName ?? 'Clément Renou'
+
+const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{jpg,jpeg,png,webp,avif}', {
+  eager: true,
+})
+const pictures = data.medias
+  .map((media) => images[`/src/assets/${project.id}/${media.replace(/\.(mp4|webm|mov)$/i, '.poster.jpg')}`]?.default)
+  .filter((image): image is ImageMetadata => !!image)
+
+const cover = pictures[0] && (await getImage({ src: pictures[0], width: 1200, format: 'jpg' })).src
+const title = `${data.title} - ${fullName}, creative developer`
+const month = (date: Date) => date.toISOString().slice(0, 7)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: data.title,
+  description: data.description,
+  url: new URL(Astro.url.pathname, Astro.site),
+  dateCreated: month(data.startDate),
+  genre: data.type,
+  creator: { '@type': 'Person', name: fullName, url: Astro.site },
+  ...(cover && { image: new URL(cover, Astro.site) }),
+  ...(data.link && { sameAs: data.link }),
+}
+---
+
+<Layout title={title} description={data.description} image={cover} jsonLd={jsonLd}>
+  <main class="mx-auto max-w-3xl p-4">
+    <article class="bg-white/95 p-4 outline outline-gray-200">
+      <h1 class="text-base font-bold">{data.title}</h1>
+      <p class="mt-2 text-sm normal-case">{data.description}</p>
+      <p class="mt-2 flex gap-4 text-xs">
+        <span>
+          {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
+        </span>
+        <span>{data.type}</span>
+        <span>{data.enterprise}</span>
+      </p>
+      {data.link && (
+        <a
+          href={data.link}
+          target="_blank"
+          rel="noreferrer"
+          class="marching-dots mt-4 inline-block px-1 py-0.5 text-sm"
+        >
+          visit {data.title}
+        </a>
+      )}
+      <div class="mt-4 flex flex-col gap-2">
+        {pictures.map((src, i) => (
+          <Picture
+            src={src}
+            alt={`${data.title} ${i + 1}`}
+            class="h-auto w-full"
+            formats={['avif']}
+            fallbackFormat="webp"
+            widths={[720, 1440]}
+            sizes="(min-width: 48rem) 720px, 100vw"
+          />
+        ))}
+      </div>
+    </article>
+    <a href="/" class="marching-dots mt-4 inline-block px-1 py-0.5 text-sm">
+      back to the timeline
+    </a>
+  </main>
+</Layout>
