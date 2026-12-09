@@ -5,22 +5,47 @@ import { getCollection, getEntry, type CollectionEntry } from 'astro:content'
 import formatMonth from '../../utils/formatMonth.ts'
 
 export async function getStaticPaths() {
-  const projects = (await getCollection('projects')).filter((project) => project.data.show)
-  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }))
+  const projects = (await getCollection('projects'))
+    .filter((project) => project.data.show)
+    .sort((a, b) => b.data.endDate.getTime() - a.data.endDate.getTime())
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, prev: projects[i - 1], next: projects[i + 1] },
+  }))
 }
 
-const { project } = Astro.props as { project: CollectionEntry<'projects'> }
+type Entry = CollectionEntry<'projects'>
+const { project, prev, next } = Astro.props as { project: Entry; prev?: Entry; next?: Entry }
 const { data } = project
-const fullName = (await getEntry('settings', 'index'))?.data.fullName ?? 'Clément Renou'
+const settings = (await getEntry('settings', 'index'))?.data
+const fullName = settings?.fullName ?? 'Clément Renou'
 
 const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{jpg,jpeg,png,webp,avif}', {
   eager: true,
 })
-const pictures = data.medias
-  .map((media) => images[`/src/assets/${project.id}/${media.replace(/\.(mp4|webm|mov)$/i, '.poster.jpg')}`]?.default)
-  .filter((image): image is ImageMetadata => !!image)
+const videos = import.meta.glob<string>('/src/assets/**/*.{mp4,webm,mov}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const medias = data.medias.flatMap((media) => {
+  const path = `/src/assets/${project.id}/${media}`
+  if (videos[path]) {
+    const base = path.replace(/\.\w+$/, '')
+    return [{ video: videos[path], av1: videos[`${base}.av1.mp4`], poster: images[`${base}.poster.jpg`]?.default }]
+  }
+  return images[path] ? [{ image: images[path].default }] : []
+})
 
-const cover = pictures[0] && (await getImage({ src: pictures[0], width: 1200, format: 'jpg' })).src
+const coverSource = medias.map((m) => ('image' in m ? m.image : m.poster)).find(Boolean)
+const cover = coverSource && (await getImage({ src: coverSource, width: 1200, format: 'jpg' })).src
+const posters = Object.fromEntries(
+  await Promise.all(
+    medias.flatMap((m) =>
+      'video' in m && m.poster ? [getImage({ src: m.poster, width: 1440 }).then((p) => [m.video, p.src])] : [],
+    ),
+  ),
+)
 const title = `${data.title} - ${fullName}, creative developer`
 const month = (date: Date) => date.toISOString().slice(0, 7)
 const jsonLd = {
@@ -39,42 +64,92 @@ const jsonLd = {
 
 <Layout title={title} description={data.description} image={cover} jsonLd={jsonLd}>
   <main class="mx-auto max-w-3xl p-4">
-    <article class="bg-white/95 p-4 outline outline-gray-200">
+    <a href="/" class="marching-dots inline-block bg-white/95 px-1 py-0.5 text-sm font-bold">
+      {settings?.name ?? 'flement'}
+      <span class="text-[10px] font-normal text-gray-500">({fullName}) / creative developer</span>
+    </a>
+    <article class="mt-4 bg-white/95 p-4 outline outline-gray-200">
       <h1 class="text-base font-bold">{data.title}</h1>
       <p class="mt-2 text-sm normal-case">{data.description}</p>
-      <p class="mt-2 flex gap-4 text-xs">
-        <span>
+      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs">
+        <dt class="text-gray-500">date</dt>
+        <dd>
           {formatMonth(data.startDate)}-{formatMonth(data.endDate)}
-        </span>
-        <span>{data.type}</span>
-        <span>{data.enterprise}</span>
-      </p>
-      {data.link && (
+        </dd>
+        <dt class="text-gray-500">type</dt>
+        <dd>{data.type}</dd>
+        <dt class="text-gray-500">studio</dt>
+        <dd>{data.enterprise}</dd>
+      </dl>
+      <div class="mt-4 flex flex-wrap gap-2 text-sm">
+        {data.link && (
+          <a
+            href={data.link}
+            target="_blank"
+            rel="noreferrer"
+            class="marching-dots px-1 py-0.5"
+            data-umami-event="project-link"
+            data-umami-event-project={project.id}
+          >
+            visit {data.title}
+          </a>
+        )}
         <a
-          href={data.link}
-          target="_blank"
-          rel="noreferrer"
-          class="marching-dots mt-4 inline-block px-1 py-0.5 text-sm"
+          href={`/#${project.id}`}
+          class="marching-dots px-1 py-0.5"
+          data-umami-event="project-open"
+          data-umami-event-project={project.id}
+          data-umami-event-via="page"
         >
-          visit {data.title}
+          see it in the timeline
         </a>
-      )}
+      </div>
       <div class="mt-4 flex flex-col gap-2">
-        {pictures.map((src, i) => (
-          <Picture
-            src={src}
-            alt={`${data.title} ${i + 1}`}
-            class="h-auto w-full"
-            formats={['avif']}
-            fallbackFormat="webp"
-            widths={[720, 1440]}
-            sizes="(min-width: 48rem) 720px, 100vw"
-          />
-        ))}
+        {medias.map((m, i) =>
+          'video' in m ? (
+            <video class="h-auto w-full" muted loop playsinline preload="none" poster={posters[m.video]}>
+              {m.av1 && <source src={m.av1} type='video/mp4; codecs="av01.0.04M.08"' />}
+              <source src={m.video} />
+            </video>
+          ) : (
+            <Picture
+              src={m.image}
+              alt={`${data.title} ${i + 1}`}
+              class="h-auto w-full"
+              loading={i === 0 ? 'eager' : 'lazy'}
+              formats={['avif']}
+              fallbackFormat="webp"
+              widths={[720, 1440]}
+              sizes="(min-width: 48rem) 720px, 100vw"
+            />
+          ),
+        )}
       </div>
     </article>
-    <a href="/" class="marching-dots mt-4 inline-block px-1 py-0.5 text-sm">
-      back to the timeline
-    </a>
+    <nav class="mt-4 flex justify-between gap-4 text-sm">
+      {prev ? (
+        <a href={`/projects/${prev.id}/`} class="marching-dots bg-white/95 px-1 py-0.5">
+          ← {prev.data.title}
+        </a>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <a href={`/projects/${next.id}/`} class="marching-dots bg-white/95 px-1 py-0.5">
+          {next.data.title} →
+        </a>
+      )}
+    </nav>
   </main>
 </Layout>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const video = target as HTMLVideoElement
+      if (isIntersecting) video.play().catch(() => {})
+      else video.pause()
+    }
+  })
+  document.querySelectorAll('main video').forEach((video) => io.observe(video))
+</script>

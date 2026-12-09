@@ -200,6 +200,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
 <script>
   import { play } from '../utils/sound.ts'
   import { track as trackEvent } from '../utils/track.ts'
+  import { pageZoom } from '../utils/zoom.ts'
   document.querySelectorAll('[data-card]').forEach((card) => {
     if (!(card instanceof HTMLElement) || card.dataset.init) return
     card.dataset.init = '1'
@@ -220,7 +221,25 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
         sync(target as HTMLVideoElement)
       }
     })
-    new MutationObserver(() => card.querySelectorAll('video').forEach(sync)).observe(card, {
+    const resize = new ResizeObserver(() => updateArrows())
+    // iOS caps live media players: release a closed card's videos so later cards can still play.
+    const unmount = () => {
+      if (!mounted || !track || card.getAttribute('aria-expanded') === 'true') return
+      track.querySelectorAll('video').forEach((video) => {
+        io.unobserve(video)
+        visible.delete(video)
+        video.pause()
+        video.querySelectorAll('source').forEach((source) => source.remove())
+        video.load()
+      })
+      resize.disconnect()
+      track.replaceChildren()
+      mounted = false
+    }
+    new MutationObserver(() => {
+      card.querySelectorAll('video').forEach(sync)
+      if (card.getAttribute('aria-expanded') !== 'true') setTimeout(unmount, 400)
+    }).observe(card, {
       attributeFilter: ['aria-expanded'],
     })
     const hydrate = () => {
@@ -228,6 +247,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       mounted = true
       track.append(template.content.cloneNode(true))
       track.querySelectorAll('video').forEach((video) => io.observe(video))
+      resize.observe(track)
+      for (const media of track.children) resize.observe(media)
       track.dispatchEvent(new Event('media-mounted', { bubbles: true }))
       requestAnimationFrame(updateArrows)
     }
@@ -235,11 +256,12 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       const description = card.querySelector('p')
       const gallery = card.querySelector('[data-gallery]')
       if (!description || !gallery) return
+      const z = pageZoom()
       const styles = getComputedStyle(card)
       const openH = parseFloat(styles.getPropertyValue('--open-h')) || 420
       const pad = parseFloat(getComputedStyle(gallery).paddingTop) || 0
       const padBottom = parseFloat(styles.paddingBottom) || 0
-      const reserved = parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height
+      const reserved = parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height / z
       const grid = card.closest('[data-months-grid]')
       const columnWidth =
         grid && matchMedia('(width >= 64rem)').matches ? parseFloat(getComputedStyle(grid).gridTemplateColumns) || 0 : 0
@@ -250,11 +272,11 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       const probe = description.cloneNode(true)
       probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${probeWidth}px;min-height:0;display:block;overflow:visible;-webkit-line-clamp:unset;`
       card.appendChild(probe)
-      const natural = probe.getBoundingClientRect().height
+      const natural = probe.getBoundingClientRect().height / z
       probe.remove()
       // The gallery top is fixed while closed: everything above it must be
       // subtracted, plus the lines the description gains once unclamped.
-      const galTop = gallery.getBoundingClientRect().top - card.getBoundingClientRect().top
+      const galTop = (gallery.getBoundingClientRect().top - card.getBoundingClientRect().top) / z
       const mediaH = Math.max(0, openH - padBottom - galTop - (Math.max(reserved, natural) - reserved) - pad)
       const fitH = columnWidth ? mediaH : Math.min(mediaH, (gallery.clientWidth * 9) / 16)
       card.style.setProperty('--media-h', `${fitH}px`)

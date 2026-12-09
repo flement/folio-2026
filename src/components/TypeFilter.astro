@@ -55,6 +55,7 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
 <script>
   import { play } from '../utils/sound.ts'
   import { track as trackEvent } from '../utils/track.ts'
+  import { pageZoom } from '../utils/zoom.ts'
   const root = document.querySelector('[data-type-filter]')
   const track = root?.querySelector('[data-type-track]')
   const frame = track?.querySelector('[data-type-frame]')
@@ -68,12 +69,13 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
     (root?.querySelector('label:has([data-type-toggle]:checked)') as HTMLElement | null) ?? null
   const place = (el: HTMLElement, offset: number) => {
     if (!(frame instanceof HTMLElement) || !(track instanceof HTMLElement)) return
+    const z = pageZoom()
     const t = track.getBoundingClientRect()
     const r = el.getBoundingClientRect()
-    frame.style.left = `${r.left - t.left - offset}px`
-    frame.style.top = `${r.top - t.top - offset}px`
-    frame.style.width = `${r.width + offset * 2}px`
-    frame.style.height = `${r.height + offset * 2}px`
+    frame.style.left = `${(r.left - t.left) / z - offset}px`
+    frame.style.top = `${(r.top - t.top) / z - offset}px`
+    frame.style.width = `${r.width / z + offset * 2}px`
+    frame.style.height = `${r.height / z + offset * 2}px`
   }
   const render = () => {
     if (pressed) {
@@ -106,7 +108,8 @@ const { types = ['web', 'installation', 'game', 'tool'] } = Astro.props
       const list = document.querySelector<HTMLElement>('[data-index-list]')
       const first = list?.querySelector<HTMLElement>('[data-index-target]:not(.is-dimmed)')
       if (list && first) {
-        list.scrollTop = first.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+        list.scrollTop =
+          (first.getBoundingClientRect().top - list.getBoundingClientRect().top) / pageZoom() + list.scrollTop
       }
     }
   }

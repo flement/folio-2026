@@ -1,5 +1,6 @@
 import { play } from './sound.ts'
 import { track } from './track.ts'
+import { pageZoom } from './zoom.ts'
 
 export interface ArenaPart {
   x: number
@@ -128,6 +129,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
   let raf = 0
   let timers: number[] = []
   let dpr = 1
+  let zoom = 1
   let cols = 0
   let rows = 0
   let originX = 0
@@ -155,6 +157,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
 
   function metrics() {
     dpr = Math.min(window.devicePixelRatio || 1, 2)
+    zoom = pageZoom()
     canvas.width = Math.ceil(innerWidth * dpr)
     canvas.height = Math.ceil(innerHeight * dpr)
     canvas.style.width = innerWidth + 'px'
@@ -166,7 +169,7 @@ export function createArena(opts: ArenaOpts): Arena | null {
   }
 
   function board(): ArenaBoard {
-    const cell = CSS * dpr
+    const cell = CSS * zoom * dpr
     const offX = mod((originX - scrollX) * dpr, cell)
     const offY = mod((originY - scrollY) * dpr, cell)
     const x0 = offX + Math.ceil((anchorL * dpr - offX) / cell) * cell
@@ -316,8 +319,8 @@ export function createArena(opts: ArenaOpts): Arena | null {
     if (Math.abs(mx - lastMX) > 1 || Math.abs(my - lastMY) > 1) {
       lastMX = mx
       lastMY = my
-      card.style.left = `${mx / dpr}px`
-      card.style.top = `${my / dpr}px`
+      card.style.left = `${mx / dpr / zoom}px`
+      card.style.top = `${my / dpr / zoom}px`
     }
     ctx.restore()
   }

@@ -118,6 +118,7 @@ const range = (start: Date, end: Date) => {
 <script>
   import { play } from '../utils/sound.ts'
   import { track } from '../utils/track.ts'
+  import { pageZoom } from '../utils/zoom.ts'
 
   const trigger = document.querySelector<HTMLElement>('[data-index-toggle]')
   const panel = document.querySelector<HTMLElement>('[data-index-panel]')
@@ -145,56 +146,61 @@ const range = (start: Date, end: Date) => {
       if (e.key === 'Escape' && isOpen()) setOpen(false)
     })
 
+    const jump = (slug: string) => {
+      const all = document.querySelector<HTMLInputElement>('[data-type-toggle][value=""]')
+      if (all && !all.checked) {
+        all.checked = true
+        all.dispatchEvent(new Event('change', { bubbles: true }))
+      }
+
+      const card = document.querySelector<HTMLElement>(`[data-card][data-slug="${CSS.escape(slug)}"]`)
+      if (!card) return
+
+      setOpen(false, false)
+      document.querySelectorAll<HTMLElement>('[data-card][aria-expanded="true"]').forEach((other) => {
+        if (other === card) return
+        other.setAttribute('aria-expanded', 'false')
+      })
+      card.classList.add('is-jumping')
+      card.dispatchEvent(new Event('card-open'))
+      card.setAttribute('aria-expanded', 'true')
+      card.classList.remove('is-found')
+      void card.offsetHeight
+      const box = card.getBoundingClientRect()
+      const edge = 120 * pageZoom()
+      const alreadyVisible = box.top >= edge && box.bottom <= innerHeight && box.left >= edge && box.right <= innerWidth
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+      card.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'center',
+        inline: 'center',
+      })
+      requestAnimationFrame(() => card.classList.remove('is-jumping'))
+      card.focus({ preventScroll: true })
+      play('open')
+
+      let arrived = false
+      const arrive = () => {
+        if (arrived) return
+        arrived = true
+        if (card.getAttribute('aria-expanded') !== 'true') return
+        card.classList.add('is-found')
+        setTimeout(() => card.classList.remove('is-found'), 1600)
+      }
+      if (reduceMotion || alreadyVisible) requestAnimationFrame(arrive)
+      else {
+        addEventListener('scrollend', arrive, { once: true })
+        setTimeout(arrive, 1000)
+      }
+    }
+
     panel.querySelectorAll<HTMLElement>('[data-index-target]').forEach((item) => {
       item.addEventListener('click', () => {
-        const slug = item.dataset.indexTarget
-        if (!slug) return
-
-        const all = document.querySelector<HTMLInputElement>('[data-type-toggle][value=""]')
-        if (all && !all.checked) {
-          all.checked = true
-          all.dispatchEvent(new Event('change', { bubbles: true }))
-        }
-
-        const card = document.querySelector<HTMLElement>(`[data-card][data-slug="${CSS.escape(slug)}"]`)
-        if (!card) return
-
-        setOpen(false, false)
-        document.querySelectorAll<HTMLElement>('[data-card][aria-expanded="true"]').forEach((other) => {
-          if (other === card) return
-          other.setAttribute('aria-expanded', 'false')
-        })
-        card.classList.add('is-jumping')
-        card.dispatchEvent(new Event('card-open'))
-        card.setAttribute('aria-expanded', 'true')
-        card.classList.remove('is-found')
-        void card.offsetHeight
-        const box = card.getBoundingClientRect()
-        const alreadyVisible = box.top >= 120 && box.bottom <= innerHeight && box.left >= 120 && box.right <= innerWidth
-        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-        card.scrollIntoView({
-          behavior: reduceMotion ? 'auto' : 'smooth',
-          block: 'center',
-          inline: 'center',
-        })
-        requestAnimationFrame(() => card.classList.remove('is-jumping'))
-        card.focus({ preventScroll: true })
-        play('open')
-
-        let arrived = false
-        const arrive = () => {
-          if (arrived) return
-          arrived = true
-          if (card.getAttribute('aria-expanded') !== 'true') return
-          card.classList.add('is-found')
-          setTimeout(() => card.classList.remove('is-found'), 1600)
-        }
-        if (reduceMotion || alreadyVisible) requestAnimationFrame(arrive)
-        else {
-          addEventListener('scrollend', arrive, { once: true })
-          setTimeout(arrive, 1000)
-        }
+        if (item.dataset.indexTarget) jump(item.dataset.indexTarget)
       })
     })
+
+    const hashSlug = decodeURIComponent(location.hash.slice(1))
+    if (hashSlug) jump(hashSlug)
   }
 </script>

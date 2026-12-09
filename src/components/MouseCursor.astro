@@ -1,5 +1,6 @@
 <script>
   import { subscribe } from '../stores/mouse.ts'
+  import { pageZoom } from '../utils/zoom.ts'
 
   const xEl = document.getElementById('x')
   const yEl = document.getElementById('y')
@@ -12,7 +13,8 @@
         xEl.textContent = Math.round(rawX).toString()
         yEl.textContent = Math.round(rawY).toString()
       }
-      coordsEl.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      const z = pageZoom()
+      coordsEl.style.transform = `translate3d(${x / z}px, ${y / z}px, 0)`
     })
   }
 </script>

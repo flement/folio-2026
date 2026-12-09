@@ -1,4 +1,4 @@
-<canvas id="grid-canvas" class="pointer-events-none fixed top-0 left-0 z-0"></canvas>
+<canvas id="grid-canvas" class="unzoom pointer-events-none fixed top-0 left-0 z-0"></canvas>
 
 <script>
   import {
@@ -11,6 +11,7 @@
   import { subscribe } from '../stores/mouse.ts'
   import { addGridPixels } from '../stores/grid-pixels.ts'
   import { play } from '../utils/sound.ts'
+  import { pageZoom } from '../utils/zoom.ts'
 
   function createGrid() {
     const canvas = document.getElementById('grid-canvas') as HTMLCanvasElement | null
@@ -279,6 +280,7 @@
         .catch((e) => console.warn('[grid-gui] disabled:', e))
     }
     let dpr = 1
+    let zoom = 1
     let lowPower = false
     let followScroll = true
     let originX = 0
@@ -314,6 +316,7 @@
       lowPower = innerWidth < 768 || matchMedia('(pointer: coarse)').matches
       followScroll = !lowPower
       dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5)
+      zoom = pageZoom()
       // Measured hidden, otherwise the canvas overhang keeps the old page size.
       const root = document.documentElement
       canvas.style.display = 'none'
@@ -332,7 +335,7 @@
       const gridRect = document.querySelector('[data-months-grid]')?.getBoundingClientRect()
       originX = followScroll ? (gridRect?.left ?? 0) + scrollX : 0
       originY = followScroll ? (gridRect?.top ?? 0) + scrollY : 0
-      subPx = (CELL * dpr) / 10
+      subPx = (CELL * zoom * dpr) / 10
       const pageW = (followScroll ? docW : innerWidth) * dpr
       const pageH = (followScroll ? docH : innerHeight) * dpr
       W = Math.min(1024, Math.max(8, Math.ceil(pageW / subPx)))
@@ -555,7 +558,7 @@
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(programInfo.program)
       setBuffersAndAttributes(gl, programInfo, bufferInfo)
-      const cs = CELL * dpr
+      const cs = CELL * zoom * dpr
       setUniforms(programInfo, {
         mouse: [mouse.x, mouse.y],
         cellSize: cs,

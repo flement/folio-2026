@@ -52,6 +52,29 @@
 
 :root {
   overscroll-behavior: none;
+  --zoom: 1;
+}
+
+@media (min-width: 3200px) {
+  :root {
+    --zoom: 2;
+  }
+}
+
+body {
+  zoom: var(--zoom);
+}
+
+.unzoom {
+  zoom: calc(1 / var(--zoom));
+}
+
+@utility w-screen {
+  width: calc(100vw / var(--zoom));
+}
+
+@utility min-h-screen {
+  min-height: calc(100vh / var(--zoom));
 }
 
 ::selection {

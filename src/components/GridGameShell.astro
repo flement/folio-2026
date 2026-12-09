@@ -5,7 +5,7 @@ interface Props {
 const { word } = Astro.props
 ---
 
-<canvas id={`${word}-canvas`} class="pointer-events-none fixed inset-0 z-0 hidden"></canvas>
+<canvas id={`${word}-canvas`} class="unzoom pointer-events-none fixed inset-0 z-0 hidden"></canvas>
 <div id={`${word}-overlay`} class="pointer-events-none fixed inset-0 z-0 hidden">
   <div
     id={`${word}-card`}
