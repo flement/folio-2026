@@ -1,7 +1,11 @@
 title: medusa nuxt docker template
 description: 'An e-commerce template pairing a Medusa v2 backend with a Nuxt 4 SSR storefront.'
-medias: []
-link: https://github.com/residenceprincipale/medusa-nuxt-docker-template
+medias:
+  - medias/1.mp4
+  - medias/2.mp4
+  - medias/3.mp4
+  - medias/4.jpg
+link: https://medusa.residenceprincipale.net/
 enterprise: Résidence Principale
 type: Web
 startDate: 2026-08
