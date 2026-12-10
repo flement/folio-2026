@@ -119,7 +119,7 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
   {gallery.length > 0 && (
     <div class="-mt-2 flex min-h-0 flex-1 overflow-hidden pt-2" data-gallery>
       <div class="relative h-full w-full">
-        <div class="flex h-full items-start gap-2 overflow-x-auto" data-carousel></div>
+        <div class="flex h-full items-start gap-2 overflow-x-auto overflow-y-hidden" data-carousel></div>
         <template data-gallery-template>
           {gallery.map(({ media, file }) => (
             <div class="media-dither relative shrink-0" style="height: var(--media-h, 232px)">
@@ -261,7 +261,8 @@ const gallery = data.medias.map((media) => ({ media, file: findMedia(media) })).
       const openH = parseFloat(styles.getPropertyValue('--open-h')) || 420
       const pad = parseFloat(getComputedStyle(gallery).paddingTop) || 0
       const padBottom = parseFloat(styles.paddingBottom) || 0
-      const reserved = parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height / z
+      const reserved =
+        parseFloat(getComputedStyle(description).minHeight) || description.getBoundingClientRect().height / z
       const grid = card.closest('[data-months-grid]')
       const columnWidth =
         grid && matchMedia('(width >= 64rem)').matches ? parseFloat(getComputedStyle(grid).gridTemplateColumns) || 0 : 0

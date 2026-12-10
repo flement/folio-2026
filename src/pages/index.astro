@@ -133,3 +133,121 @@ const index = projects.map((project) => ({
   <ProjectIndex projects={index} />
   {import.meta.env.DEV && <TimelineEditor />}
 </Layout>
+
+<script>
+  import { anyGameActive } from '../utils/grid-arena.ts'
+
+  const wide = matchMedia('(width >= 64rem)')
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let tx = 0
+  let ty = 0
+  let px = NaN
+  let py = NaN
+  let raf = 0
+
+  const isMouseWheel = (e: WheelEvent) => {
+    if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return true
+    const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY
+    return legacy !== undefined && legacy !== 0 && Math.abs(legacy + 3 * e.deltaY) > 3
+  }
+
+  const insideVerticalScroller = (target: EventTarget | null) => {
+    for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true
+    }
+    return false
+  }
+
+  function glide() {
+    const x = scrollX
+    const y = scrollY
+    if (x === px && y === py) {
+      raf = 0
+      return
+    }
+    px = x
+    py = y
+    const dx = tx - x
+    const dy = ty - y
+    scrollTo(Math.abs(dx) < 1 ? tx : x + dx * 0.25, Math.abs(dy) < 1 ? ty : y + dy * 0.25)
+    raf = requestAnimationFrame(glide)
+  }
+
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (!wide.matches || e.ctrlKey || e.metaKey || !isMouseWheel(e) || insideVerticalScroller(e.target)) return
+      const unit =
+        e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? innerWidth : 1
+      const vertical = e.shiftKey
+      const delta = (vertical ? e.deltaX || e.deltaY : e.deltaY) * unit
+      if (!vertical && e.deltaX !== 0) return
+      e.preventDefault()
+      if (reduceMotion.matches) return scrollBy(vertical ? 0 : delta, vertical ? delta : 0)
+      if (!raf) {
+        tx = scrollX
+        ty = scrollY
+        px = py = NaN
+        raf = requestAnimationFrame(glide)
+      }
+      if (vertical) ty += delta
+      else tx += delta
+    },
+    { passive: false },
+  )
+
+  const DRAG_THRESHOLD = 5
+  let drag: { x: number; y: number; sx: number; sy: number; moved: boolean } | null = null
+  let justDragged = false
+
+  addEventListener('pointerdown', (e) => {
+    if (!wide.matches || e.pointerType !== 'mouse' || e.button !== 0 || anyGameActive()) return
+    const target = e.target instanceof Element ? e.target : null
+    if (!target?.closest('main') || target.hasPointerCapture(e.pointerId)) return
+    if (target.closest('a, button, input, select, textarea, [contenteditable], [data-carousel]')) return
+    drag = { x: e.clientX, y: e.clientY, sx: scrollX, sy: scrollY, moved: false }
+  })
+
+  addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+      drag.moved = true
+      cancelAnimationFrame(raf)
+      raf = 0
+      document.documentElement.classList.add('is-panning')
+    }
+    getSelection()?.removeAllRanges()
+    scrollTo(drag.sx - dx, drag.sy - dy)
+  })
+
+  const endDrag = () => {
+    if (drag?.moved) {
+      justDragged = true
+      setTimeout(() => (justDragged = false))
+      document.documentElement.classList.remove('is-panning')
+    }
+    drag = null
+  }
+  addEventListener('pointerup', endDrag)
+  addEventListener('pointercancel', endDrag)
+  addEventListener('dragstart', (e) => drag && e.preventDefault())
+  addEventListener(
+    'click',
+    (e) => {
+      if (!justDragged) return
+      e.preventDefault()
+      e.stopPropagation()
+    },
+    true,
+  )
+</script>
+
+<style is:global>
+  .is-panning,
+  .is-panning * {
+    user-select: none;
+  }
+</style>
