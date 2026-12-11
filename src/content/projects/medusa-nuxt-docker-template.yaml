@@ -4,10 +4,9 @@ medias:
   - medias/1.mp4
   - medias/2.mp4
   - medias/3.mp4
-  - medias/4.jpg
 link: https://medusa.residenceprincipale.net/
 enterprise: Résidence Principale
 type: Web
-startDate: 2026-08
+startDate: 2026-10
 endDate: 2026-12
 show: true
